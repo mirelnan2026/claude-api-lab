@@ -1,0 +1,17 @@
+{
+  "name": "claude-api-lab",
+  "private": true,
+  "type": "module",
+  "description": "Exercises for the Building with the Claude API course",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
