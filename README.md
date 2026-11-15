@@ -2,7 +2,7 @@
 
 Hands-on TypeScript exercises and notes for the [Building with the Claude API](https://academy.claude.com/) course on Claude Academy, using the Anthropic SDK.
 
-Each lesson or concept gets its own folder with the exercise code and a short `NOTES.md` in my own words.
+The course is split into three stages. Each stage has its own folder with one subfolder per lesson or concept (exercise code) and a `NOTES.md` with the lesson checklist and notes in my own words.
 
 ## Requirements
 
@@ -21,25 +21,16 @@ cp .env.example .env   # then put your key in .env
 ## Running
 
 ```bash
-npx tsx 01-request/index.ts   # run one exercise
-npm run typecheck             # type-check the whole repo
+npx tsx --env-file=.env stage-1-api/01-request/index.ts   # run one exercise
+npm run typecheck                                         # type-check the whole repo
 ```
 
-Node loads the key from `.env` when started with `--env-file=.env`:
+## Stages
 
-```bash
-npx tsx --env-file=.env 01-request/index.ts
-```
+| Stage | Folder | Course modules | Status |
+| --- | --- | --- | --- |
+| 1 | [`stage-1-api`](stage-1-api/NOTES.md) | Accessing Claude with the API, Prompt engineering techniques, Prompt evaluation | todo |
+| 2 | [`stage-2-tool-use`](stage-2-tool-use/NOTES.md) | Tool use with Claude, Extended thinking, Citations, Prompt caching | todo |
+| 3 | [`stage-3-mcp`](stage-3-mcp/NOTES.md) | Model Context Protocol, Anthropic apps (Claude Code) | todo |
 
-## Progress
-
-| Folder | Topic | Status |
-| --- | --- | --- |
-| `01-request` | Request and response, `usage`, `stop_reason` | todo |
-| `02-multi-turn` | Conversation history sent on every request | todo |
-| `03-system-prompt` | System prompts and temperature | todo |
-| `04-streaming` | Response streaming | todo |
-| `05-structured-output` | Structured data | todo |
-| `06-prompt-engineering` | Clear and direct, specific, XML tags | todo |
-
-Later modules (prompt evaluation, tool use, MCP) will be added as I reach them.
+Optional, after stage 3: RAG and Agentic Search, Agents and workflows, the remaining Features of Claude lessons (image and PDF support, code execution), and the Final Assessment.
