@@ -112,7 +112,7 @@ Example response (real output of `01-request/index.ts`, `claude-haiku-4-5`):
 - `cache_*` fields: prompt caching counters, all zero here because caching is not used.
 
 ### Multi-Turn conversations
-- Code: `02-multi-turn/index.ts`, shared helpers in `lib.ts`. Run: `npx tsx --env-file=.env stage-1-api/02-multi-turn/index.ts [experiment]` with `conversation` (default), `stateless`, `growth`, `two-users` or `assistant-first`.
+- Code: `02-multi-turn/index.ts`, shared helpers (including `chat`) in `lib.ts`. Run: `npx tsx --env-file=.env stage-1-api/02-multi-turn/index.ts [experiment]` with `conversation` (default), `stateless`, `growth`, `two-users` or `assistant-first`.
 - The API keeps no state. A conversation is a list of messages that I maintain and send in full on every request.
 - Each turn: add the user message, call the API, add the reply to the list as an `assistant` message, repeat.
 - Helpers take the list as a parameter (`Anthropic.MessageParam[]`) instead of using a global one, so each experiment gets its own history.
@@ -122,3 +122,53 @@ Example response (real output of `01-request/index.ts`, `claude-haiku-4-5`):
 - The lesson stores only the reply text. This works for plain chat, but with thinking or tool use the whole `response.content` must go back into the history.
 - Two consecutive `user` messages were accepted and answered as one turn on `claude-haiku-4-5`.
 - A history starting with an `assistant` message was also accepted on this model, so it did not raise an error.
+
+Example request for the second turn (the body sent by `chat(messages)` after the first reply):
+
+```json
+{
+  "model": "claude-haiku-4-5",
+  "max_tokens": 300,
+  "messages": [
+    {
+      "role": "user",
+      "content": "What is quantum computing? Answer in one sentence."
+    },
+    {
+      "role": "assistant",
+      "content": "Quantum computing uses quantum bits (qubits) that can exist in multiple states simultaneously, allowing quantum computers to process certain types of problems exponentially faster than classical computers."
+    },
+    {
+      "role": "user",
+      "content": "Add another fact about it, in one sentence."
+    }
+  ]
+}
+```
+
+- The first user message and the assistant reply are sent again. Only the last message is new, which is why input tokens grow with every turn.
+
+### System prompts
+- `system` is a top-level request parameter next to `model`, `max_tokens` and `messages`. It is not a message with a system role inside `messages`.
+- A system prompt sets the role, tone and limits of the answer. It guides how Claude responds and keeps it on task; it does not change the model.
+- The API keeps no state, so the system prompt must be sent on every request. It counts as input tokens each time.
+- `chat(messages, system?)` in `lib.ts` passes `system` straight through. The lesson's Python needs a conditional because `system=None` is rejected, but in TypeScript an `undefined` property is dropped when the body is serialized, so no condition is needed (the multi-turn exercise runs fine with `system` undefined).
+- `system` also accepts an array of text blocks, not only a string. That form is needed for prompt caching later.
+
+Example request with a system prompt (the body sent by `chat(messages, system)`):
+
+```json
+{
+  "model": "claude-haiku-4-5",
+  "max_tokens": 300,
+  "system": "You are a patient math tutor. Do not directly answer a student's questions. Guide them to a solution step by step.",
+  "messages": [
+    {
+      "role": "user",
+      "content": "How do I solve 5x + 2 = 3 for x?"
+    }
+  ]
+}
+```
+
+- `system` sits at the top level of the body, next to `messages`. It is not one of the messages.
