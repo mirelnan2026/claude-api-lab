@@ -3,3 +3,7 @@ node_modules/
 .env.*
 !.env.example
 *.log
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
