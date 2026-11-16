@@ -29,7 +29,7 @@ npm run typecheck                                         # type-check the whole
 
 | Stage | Folder | Course modules | Status |
 | --- | --- | --- | --- |
-| 1 | [`stage-1-api`](stage-1-api/NOTES.md) | Accessing Claude with the API, Prompt engineering techniques, Prompt evaluation | todo |
+| 1 | [`stage-1-api`](stage-1-api/NOTES.md) | Accessing Claude with the API, Prompt engineering techniques, Prompt evaluation | in progress |
 | 2 | [`stage-2-tool-use`](stage-2-tool-use/NOTES.md) | Tool use with Claude, Extended thinking, Citations, Prompt caching | todo |
 | 3 | [`stage-3-mcp`](stage-3-mcp/NOTES.md) | Model Context Protocol, Anthropic apps (Claude Code) | todo |
 
