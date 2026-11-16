@@ -6,7 +6,7 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - [x] Accessing the API
 - [x] Getting an API key
 - [x] Making a request
-- [ ] Multi-Turn conversations
+- [x] Multi-Turn conversations
 - [ ] System prompts
 - [ ] Temperature
 - [ ] Response streaming
@@ -110,3 +110,15 @@ Example response (real output of `01-request/index.ts`, `claude-haiku-4-5`):
 - `stop_reason`: why generation ended (`end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, ...).
 - `usage.input_tokens` and `usage.output_tokens`: the numbers used to compute the cost.
 - `cache_*` fields: prompt caching counters, all zero here because caching is not used.
+
+### Multi-Turn conversations
+- Code: `02-multi-turn/index.ts`, shared helpers in `lib.ts`. Run: `npx tsx --env-file=.env stage-1-api/02-multi-turn/index.ts [experiment]` with `conversation` (default), `stateless`, `growth`, `two-users` or `assistant-first`.
+- The API keeps no state. A conversation is a list of messages that I maintain and send in full on every request.
+- Each turn: add the user message, call the API, add the reply to the list as an `assistant` message, repeat.
+- Helpers take the list as a parameter (`Anthropic.MessageParam[]`) instead of using a global one, so each experiment gets its own history.
+- Without history a follow-up such as "Add another fact about it" has nothing to refer to, and Claude asks what "it" is.
+- Input tokens grow with every turn because the whole history is resent. Measured on six short turns: 16, 64, 103, 140, 183, 226 input tokens, while output stayed around 24-46.
+- The cost of a conversation therefore grows faster than the number of turns. Long histories need trimming or summarizing.
+- The lesson stores only the reply text. This works for plain chat, but with thinking or tool use the whole `response.content` must go back into the history.
+- Two consecutive `user` messages were accepted and answered as one turn on `claude-haiku-4-5`.
+- A history starting with an `assistant` message was also accepted on this model, so it did not raise an error.
