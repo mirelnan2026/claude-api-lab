@@ -9,7 +9,7 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - [x] Multi-Turn conversations
 - [x] System prompts
 - [x] Temperature
-- [ ] Response streaming
+- [x] Response streaming
 - [ ] Structured data
 - [ ] Quiz
 
@@ -203,6 +203,38 @@ Example request with a temperature (needs the older API version header):
     {
       "role": "user",
       "content": "Give me one movie idea in one sentence."
+    }
+  ]
+}
+```
+
+### Response streaming
+- Without streaming the server waits for the whole answer before returning anything, which can mean many seconds without feedback. With streaming the text arrives in small pieces while it is generated. It is still a single request.
+- Code: `05-streaming/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/05-streaming/index.ts`.
+- `stream: true` in `client.messages.create(...)` returns an async iterable of raw events, read with `for await`.
+- Event order: `message_start` (carries the input token count), `content_block_start`, many `content_block_delta`, `content_block_stop`, `message_delta` (carries `stop_reason` and `output_tokens`), `message_stop`. The `type` values are snake_case; the lesson's `MessageStart` style names are Python class names.
+- The text is in `content_block_delta`, in `event.delta.text`, when `event.delta.type === "text_delta"`. A chunk is a fragment of tokens, not a whole word.
+- `event.type` discriminates the union, so a `switch` on it gives typed access to each event's fields.
+- `client.messages.stream(...)` is the simplified interface. `.on('text', ...)` receives only the text chunks, and `await stream.finalMessage()` returns the assembled message, with `stop_reason` and `usage`, for storage or processing.
+- Streaming does not change the cost. `usage` is the same, delivered at the end.
+- SDKs require streaming for very large `max_tokens`, to avoid HTTP timeouts.
+- Timing with `performance.now()` on `claude-haiku-4-5`:
+  - Short answer (62 output tokens): first chunk after 461 ms, complete after 1192 ms.
+  - Long answer (237 output tokens): first chunk after 458 ms, complete after 2850 ms.
+  - The wait for the first chunk stays about the same, while the total grows with the length. Streaming lets the user read from the first chunk instead of waiting for the end.
+- The model ignored the length hints: the "1 sentence" and "about 150 words" prompts both came back with markdown headings and extra text. Length is better controlled with a system prompt.
+
+Example request (the only change from a normal request is `stream`):
+
+```json
+{
+  "model": "claude-haiku-4-5",
+  "max_tokens": 300,
+  "stream": true,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Write a 1 sentence description of a fake database"
     }
   ]
 }
