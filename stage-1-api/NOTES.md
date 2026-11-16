@@ -52,3 +52,61 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - `usage` gives input and output tokens, and the cost follows from it: `(input × input_price + output × output_price) / 1,000,000`.
 - `claude-haiku-4-5` prices: $1 input and $5 output per 1M tokens (values from the SDK reference, 2026-11-03).
 - The lesson asks for `claude-haiku-4-5` for the whole course, because newer models reject `temperature` and prefill. I use a `MODEL` constant and change it when needed.
+
+Example request (the body sent by `01-request/index.ts`; the SDK adds the API key header):
+
+```json
+{
+  "model": "claude-haiku-4-5",
+  "max_tokens": 1000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "What is quantum computing? Answer in one sentence"
+    }
+  ]
+}
+```
+
+- `model`, `max_tokens` and `messages` are the three required body fields.
+- The key is not part of the body. It goes in the `x-api-key` header, which the SDK sets from `ANTHROPIC_API_KEY`.
+
+Example response (real output of `01-request/index.ts`, `claude-haiku-4-5`):
+
+```json
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_XXXXXXXXXXXXXXXXXXXXXXXX",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "Quantum computing harnesses the principles of quantum mechanics—where particles can exist in multiple states simultaneously—to process information in fundamentally different ways than classical computers, potentially solving certain complex problems exponentially faster."
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 44,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
+```
+
+- `content`: list of blocks; the answer text is in the block with `type: "text"`.
+- `stop_reason`: why generation ended (`end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, ...).
+- `usage.input_tokens` and `usage.output_tokens`: the numbers used to compute the cost.
+- `cache_*` fields: prompt caching counters, all zero here because caching is not used.
