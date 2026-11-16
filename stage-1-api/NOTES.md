@@ -11,7 +11,7 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - [x] Temperature
 - [x] Response streaming
 - [x] Structured data
-- [ ] Quiz
+- [x] Quiz
 
 ## Prompt engineering techniques
 - [ ] Prompt engineering
