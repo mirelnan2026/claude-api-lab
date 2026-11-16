@@ -7,7 +7,7 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - [x] Getting an API key
 - [x] Making a request
 - [x] Multi-Turn conversations
-- [ ] System prompts
+- [x] System prompts
 - [ ] Temperature
 - [ ] Response streaming
 - [ ] Structured data
@@ -154,6 +154,13 @@ Example request for the second turn (the body sent by `chat(messages)` after the
 - The API keeps no state, so the system prompt must be sent on every request. It counts as input tokens each time.
 - `chat(messages, system?)` in `lib.ts` passes `system` straight through. The lesson's Python needs a conditional because `system=None` is rejected, but in TypeScript an `undefined` property is dropped when the body is serialized, so no condition is needed (the multi-turn exercise runs fine with `system` undefined).
 - `system` also accepts an array of text blocks, not only a string. That form is needed for prompt caching later.
+- Code: `03-system-prompt/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/03-system-prompt/index.ts`.
+- Results for "How do I solve 5x + 2 = 3 for x?" on `claude-haiku-4-5`:
+  - No system prompt: 25 input tokens, full solution.
+  - Weak prompt (`patient math tutor`): 29 input tokens, still a full solution. A role name alone did not change the behavior.
+  - Full tutor prompt (role, "do not directly answer", "guide step by step"): 54 input tokens, guiding questions and no solution.
+- The wording matters: the instruction not to give the answer is what changes the behavior, not the role. The tutor prompt added about 29 input tokens, paid on every request.
+- In the follow-up sent without `system`, Claude kept a tutor style. The history still contained the earlier tutor-style reply, so this does not show that the system prompt is remembered; it shows that the history itself steers the style.
 
 Example request with a system prompt (the body sent by `chat(messages, system)`):
 

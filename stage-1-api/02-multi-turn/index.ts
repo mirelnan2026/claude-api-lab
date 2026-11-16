@@ -1,7 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { client, costUsd, describeError, extractText, MAX_TOKENS, MODEL } from '../lib.js';
-
-type Messages = Anthropic.MessageParam[];
+import { chat, costUsd, describeError, Messages } from '../lib.js';
 
 function addUserMessage(messages: Messages, text: string): void {
   messages.push({ role: 'user', content: text });
@@ -9,17 +6,6 @@ function addUserMessage(messages: Messages, text: string): void {
 
 function addAssistantMessage(messages: Messages, text: string): void {
   messages.push({ role: 'assistant', content: text });
-}
-
-// The API keeps no state: every call sends the whole history.
-async function chat(messages: Messages): Promise<{ text: string; usage: Anthropic.Usage }> {
-  const message = await client.messages.create({
-    model: MODEL,
-    max_tokens: MAX_TOKENS,
-    messages,
-  });
-
-  return { text: extractText(message), usage: message.usage };
 }
 
 // One full turn: add the user message, call the API, store the reply in the history.

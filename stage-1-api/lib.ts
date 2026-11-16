@@ -1,11 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+// USD per 1M tokens (values from the SDK reference, 2026-11-03; check the Console).
+const PRICING = { input: 1, output: 5 };
+
 export const MODEL = 'claude-haiku-4-5';
 
 export const MAX_TOKENS = 300;
 
-// USD per 1M tokens (values from the SDK reference, 2026-11-03; check the Console).
-const PRICING = { input: 1, output: 5 };
+export type Messages = Anthropic.MessageParam[];
 
 // Reads ANTHROPIC_API_KEY from the environment (run with --env-file=.env).
 export const client = new Anthropic();
@@ -29,4 +31,16 @@ export function extractText(message: Anthropic.Message): string {
     .filter((block): block is Anthropic.TextBlock => block.type === 'text')
     .map((block) => block.text)
     .join('');
+}
+
+// The API keeps no state: every call sends the whole history.
+export async function chat(messages: Messages, system?: string): Promise<{ text: string; usage: Anthropic.Usage }> {
+  const message = await client.messages.create({
+    model: MODEL,
+    max_tokens: MAX_TOKENS,
+    messages,
+    system
+  });
+
+  return { text: extractText(message), usage: message.usage };
 }
