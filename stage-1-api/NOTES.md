@@ -10,7 +10,7 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - [x] System prompts
 - [x] Temperature
 - [x] Response streaming
-- [ ] Structured data
+- [x] Structured data
 - [ ] Quiz
 
 ## Prompt engineering techniques
@@ -235,6 +235,40 @@ Example request (the only change from a normal request is `stream`):
     {
       "role": "user",
       "content": "Write a 1 sentence description of a fake database"
+    }
+  ]
+}
+```
+
+### Structured data
+- By default Claude wraps JSON in a markdown code block and may add commentary, which breaks `JSON.parse`.
+- Technique: a prefilled assistant message plus a stop sequence. The last message has the `assistant` role and opens the block (` ```json `), so Claude continues straight with the JSON. A stop sequence (` ``` `) ends generation when Claude would close the block. The response contains only the continuation, not the prefill.
+- When a stop sequence ends the response, `stop_reason` is `stop_sequence` and `message.stop_sequence` holds the matched string. The stop sequence itself is not part of the text.
+- The text still has leading and trailing newlines, so parse with `JSON.parse(text.trim())` inside a `try/catch`, because it throws `SyntaxError` on invalid JSON.
+- The same idea works for code, lists or CSV: find what Claude wraps the content in, then use it as prefill and stop sequence.
+- Limits: if the JSON contains ` ``` ` inside a value, generation stops there; if `max_tokens` is too small, the JSON is cut and parsing fails.
+- Code: `06-structured-data/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/06-structured-data/index.ts [experiment]` with `plain`, `prefill`, `prefill-stop` or `haiku-5-5`. No argument runs the first three.
+- Results on `claude-haiku-4-5` for "Generate a very short EventBridge rule as JSON":
+  - `plain`: the text starts with ` ```json ` and ends with a closing fence; `JSON.parse` fails with an unexpected token.
+  - `prefill`: the JSON starts clean but the closing fence comes back too; `JSON.parse` fails with "Unexpected non-whitespace character after JSON".
+  - `prefill-stop`: `stop_reason: stop_sequence`, `stop_sequence: "```"`, and `JSON.parse` succeeds.
+- On `claude-haiku-5-5` the same request fails with `400 invalid_request_error: This model does not support assistant message prefill. The conversation must end with a user message.` Newer models need structured outputs instead (stage 2).
+
+Example request with a prefill and a stop sequence:
+
+```json
+{
+  "model": "claude-haiku-4-5",
+  "max_tokens": 300,
+  "stop_sequences": ["```"],
+  "messages": [
+    {
+      "role": "user",
+      "content": "Generate a very short EventBridge rule as JSON"
+    },
+    {
+      "role": "assistant",
+      "content": "```json"
     }
   ]
 }
