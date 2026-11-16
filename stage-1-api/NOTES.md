@@ -8,7 +8,7 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - [x] Making a request
 - [x] Multi-Turn conversations
 - [x] System prompts
-- [ ] Temperature
+- [x] Temperature
 - [ ] Response streaming
 - [ ] Structured data
 - [ ] Quiz
@@ -179,3 +179,31 @@ Example request with a system prompt (the body sent by `chat(messages, system)`)
 ```
 
 - `system` sits at the top level of the body, next to `messages`. It is not one of the messages.
+
+### Temperature
+- At every step the model computes probabilities for the next token and then samples one. `temperature` (0 to 1, default 1.0) reshapes those probabilities: near 0 the most likely token almost always wins, near 1 the choice is spread out.
+- It changes the odds, not the guarantee. Even at 0 two calls can differ slightly, and at 1 they can come out similar.
+- Rough guide: low (0 to 0.3) for facts, code, data extraction and moderation; medium (0.4 to 0.7) for summaries and problem solving; high (0.8 to 1) for brainstorming and creative writing.
+- Code: `04-temperature/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/04-temperature/index.ts`.
+- `@anthropic-ai/sdk` 1.8.0 sends `anthropic-version: 2026-10-21`. With that version `temperature` is rejected with `400 invalid_request_error: temperature: Extra inputs are not permitted`, even on `claude-haiku-4-5`, and the SDK types have no `temperature` field.
+- Overriding the header for one call (`anthropic-version: 2023-06-01`) makes it work on `claude-haiku-4-5`. The body is asserted back to the SDK type because the field is not typed. The override is used only in this exercise, not in `lib.ts`.
+- Results for "Give me one movie idea in one sentence." (3 runs each):
+  - `temperature: 0`: the same idea every time, with only small wording changes between runs.
+  - `temperature: 1`: three unrelated ideas.
+- The lesson notes that Claude 4.7 and later models reject any temperature other than 1.0. On current models the output is steered with the prompt (see System prompts) rather than with temperature.
+
+Example request with a temperature (needs the older API version header):
+
+```json
+{
+  "model": "claude-haiku-4-5",
+  "max_tokens": 100,
+  "temperature": 0,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Give me one movie idea in one sentence."
+    }
+  ]
+}
+```
