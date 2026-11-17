@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { client, costUsd, describeError, extractText, MAX_TOKENS, MODEL } from '../lib.js';
+import { client, costUsd, describeError, extractText, MAX_TOKENS, MODEL } from '../../lib.js';
 
 const PROMPT = 'What is quantum computing? Answer in one sentence';
 
@@ -18,7 +18,7 @@ async function ask(overrides: Partial<Anthropic.MessageCreateParamsNonStreaming>
   console.log('cost:       ', `$${costUsd(message.usage).toFixed(6)}`);
 }
 
-// Break it on purpose: npx tsx --env-file=.env stage-1-api/01-request/index.ts <experiment>
+// Break it on purpose: npx tsx --env-file=.env 1-api/01-request/index.ts <experiment>
 const experiments: Record<string, () => Promise<void>> = {
   'max-tokens': () => ask({ max_tokens: 20 }),
   'bad-key': async () => {

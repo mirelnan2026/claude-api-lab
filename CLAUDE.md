@@ -6,14 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Study repo for the "Building with the Claude API" course on Claude Academy (academy.claude.com). Each lesson gets a small TypeScript exercise using `@anthropic-ai/sdk`. It is not an application: there is nothing to build or deploy, and there are no tests or linter.
 
-The course is split into three stages, each with its own folder: `stage-1-api` (API basics, prompt engineering, prompt evaluation), `stage-2-tool-use`, `stage-3-mcp`. Only stage 1 has code so far. Each stage folder has a `NOTES.md` with the lesson checklist and notes. `README.md` has the stage table.
+The repo follows the course modules, one folder per module: `1-api`, `2-prompt-evaluation`, `3-prompt-engineering`, `4-tool-use`, `5-rag`, `6-features`, `7-mcp`, `8-anthropic-apps`, `9-agents-and-workflows`. Only `1-api` has code so far. Each module folder has a `NOTES.md` with the lesson checklist and notes. `README.md` has the module table.
 
 ## Commands
 
 ```bash
 npm install
 cp .env.example .env                                              # then put ANTHROPIC_API_KEY in .env
-npx tsx --env-file=.env stage-1-api/01-request/index.ts [arg]     # run one exercise
+npx tsx --env-file=.env 1-api/01-request/index.ts [arg]     # run one exercise
 npm run typecheck                                                 # tsc --noEmit over the whole repo
 ```
 
@@ -21,7 +21,7 @@ npm run typecheck                                                 # tsc --noEmit
 
 ## Structure
 
-Exercises live in `stage-N-*/NN-topic/index.ts`. Shared code for a stage lives in that stage's `lib.ts` (currently only `stage-1-api/lib.ts`): `MODEL`, `MAX_TOKENS`, the `client`, `costUsd(usage)`, `extractText(message)`, `describeError(error)` and `chat(messages, system?)`. Exercises import it as `../lib.js`; the `.js` extension is required by `NodeNext` module resolution even though the file is `.ts`. The code is ESM and uses top-level `await`. `tsconfig.json` is strict with `noUncheckedIndexedAccess`, and lists `"types": ["node"]` explicitly because TypeScript 7 does not load Node types on its own.
+Exercises live in `N-module/NN-topic/index.ts`. Shared code lives in the root `lib.ts`: `MODEL`, `MAX_TOKENS`, the `client`, `costUsd(usage)`, `extractText(message)`, `describeError(error)` and `chat(messages, system?)`. Exercises import it as `../../lib.js`; the `.js` extension is required by `NodeNext` module resolution even though the file is `.ts`. The code is ESM and uses top-level `await`. `tsconfig.json` is strict with `noUncheckedIndexedAccess`, and lists `"types": ["node"]` explicitly because TypeScript 7 does not load Node types on its own.
 
 ## Things that are easy to get wrong
 

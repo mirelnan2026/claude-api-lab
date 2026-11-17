@@ -2,7 +2,7 @@
 
 Hands-on TypeScript exercises and notes for the [Building with the Claude API](https://academy.claude.com/) course on Claude Academy, using the Anthropic SDK.
 
-The course is split into three stages. Each stage has its own folder with one subfolder per lesson or concept (exercise code) and a `NOTES.md` with the lesson checklist and notes in my own words.
+The repo follows the course modules. Each module has its own folder with one subfolder per exercise (code) and a `NOTES.md` with the lesson checklist and notes in my own words.
 
 ## Requirements
 
@@ -21,16 +21,20 @@ cp .env.example .env   # then put your key in .env
 ## Running
 
 ```bash
-npx tsx --env-file=.env stage-1-api/01-request/index.ts   # run one exercise
-npm run typecheck                                         # type-check the whole repo
+npx tsx --env-file=.env 1-api/01-request/index.ts   # run one exercise
+npm run typecheck                                   # type-check the whole repo
 ```
 
-## Stages
+## Modules
 
-| Stage | Folder | Course modules | Status |
+| # | Folder | Course module | Status |
 | --- | --- | --- | --- |
-| 1 | [`stage-1-api`](stage-1-api/NOTES.md) | Accessing Claude with the API, Prompt engineering techniques, Prompt evaluation | in progress |
-| 2 | [`stage-2-tool-use`](stage-2-tool-use/NOTES.md) | Tool use with Claude, Extended thinking, Citations, Prompt caching | todo |
-| 3 | [`stage-3-mcp`](stage-3-mcp/NOTES.md) | Model Context Protocol, Anthropic apps (Claude Code) | todo |
-
-Optional, after stage 3: RAG and Agentic Search, Agents and workflows, the remaining Features of Claude lessons (image and PDF support, code execution), and the Final Assessment.
+| 1 | [`1-api`](1-api/NOTES.md) | Accessing Claude with the API | in progress |
+| 2 | [`2-prompt-evaluation`](2-prompt-evaluation/NOTES.md) | Prompt evaluation | todo |
+| 3 | [`3-prompt-engineering`](3-prompt-engineering/NOTES.md) | Prompt engineering techniques | todo |
+| 4 | [`4-tool-use`](4-tool-use/NOTES.md) | Tool use with Claude | todo |
+| 5 | [`5-rag`](5-rag/NOTES.md) | RAG and Agentic Search (optional) | todo |
+| 6 | [`6-features`](6-features/NOTES.md) | Features of Claude | todo |
+| 7 | [`7-mcp`](7-mcp/NOTES.md) | Model Context Protocol | todo |
+| 8 | [`8-anthropic-apps`](8-anthropic-apps/NOTES.md) | Anthropic apps (Claude Code and computer use) | todo |
+| 9 | [`9-agents-and-workflows`](9-agents-and-workflows/NOTES.md) | Agents and workflows (optional) | todo |

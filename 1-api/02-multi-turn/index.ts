@@ -1,4 +1,4 @@
-import { chat, costUsd, describeError, Messages } from '../lib.js';
+import { chat, costUsd, describeError, Messages } from '../../lib.js';
 
 function addUserMessage(messages: Messages, text: string): void {
   messages.push({ role: 'user', content: text });
@@ -82,7 +82,7 @@ const experiments: Record<string, () => Promise<void>> = {
   },
 };
 
-// Run: npx tsx --env-file=.env stage-1-api/02-multi-turn/index.ts [experiment]
+// Run: npx tsx --env-file=.env 1-api/02-multi-turn/index.ts [experiment]
 const name = process.argv[2] ?? 'conversation';
 const experiment = experiments[name];
 

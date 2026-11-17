@@ -1,4 +1,4 @@
-import { chat, costUsd, Messages } from '../lib.js';
+import { chat, costUsd, Messages } from '../../lib.js';
 
 const QUESTION = 'How do I solve 5x + 2 = 3 for x?';
 

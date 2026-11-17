@@ -1,6 +1,6 @@
-# Stage 2: Tool use
+# 4. Tool use with Claude
 
-Course modules: Tool use with Claude, plus Extended thinking, Citations and Prompt caching from Features of Claude.
+Course module: Tool use with Claude.
 
 ## Tool use with Claude
 - [ ] Introducing tool use
@@ -16,12 +16,5 @@ Course modules: Tool use with Claude, plus Extended thinking, Citations and Prom
 - [ ] The text edit tool
 - [ ] The web search tool
 - [ ] Quiz
-
-## Features of Claude (selected)
-- [ ] Extended thinking
-- [ ] Citations
-- [ ] Prompt caching
-- [ ] Rules of prompt caching
-- [ ] Prompt caching in action
 
 ## Notes

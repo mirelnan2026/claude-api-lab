@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { client, describeError, extractText, MAX_TOKENS, MODEL } from '../lib.js';
+import { client, describeError, extractText, MAX_TOKENS, MODEL } from '../../lib.js';
 
 const PROMPT = 'Generate a very short EventBridge rule as JSON';
 
@@ -27,7 +27,7 @@ async function ask(overrides: Partial<Anthropic.MessageCreateParamsNonStreaming>
   }
 }
 
-// Run: npx tsx --env-file=.env stage-1-api/06-structured-data/index.ts [experiment]
+// Run: npx tsx --env-file=.env 1-api/06-structured-data/index.ts [experiment]
 // No argument runs plain, prefill and prefill-stop in order.
 const experiments: Record<string, () => Promise<void>> = {
   // No tricks: fences and commentary around the JSON.

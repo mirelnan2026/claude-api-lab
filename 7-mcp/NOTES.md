@@ -1,6 +1,6 @@
-# Stage 3: Model Context Protocol
+# 7. Model Context Protocol
 
-Course modules: Model Context Protocol, Anthropic apps (Claude Code and computer use).
+Course module: Model Context Protocol.
 
 ## Model Context Protocol
 - [ ] Introducing MCP
@@ -14,11 +14,5 @@ Course modules: Model Context Protocol, Anthropic apps (Claude Code and computer
 - [ ] Defining prompts
 - [ ] Prompts in the client
 - [ ] Quiz
-
-## Anthropic apps
-- [ ] Anthropic apps: Claude Code and computer use
-- [ ] Claude Code setup
-- [ ] Claude Code in action
-- [ ] Adding MCP servers to Claude Code
 
 ## Notes

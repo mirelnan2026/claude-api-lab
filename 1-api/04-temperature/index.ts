@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { client, describeError, extractText, MODEL } from '../lib.js';
+import { client, describeError, extractText, MODEL } from '../../lib.js';
 
 const PROMPT = 'Give me one movie idea in one sentence.';
 

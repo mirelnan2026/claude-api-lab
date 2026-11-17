@@ -1,6 +1,6 @@
-# Stage 1: API basics
+# 1. Accessing Claude with the API
 
-Course modules: Accessing Claude with the API, Prompt engineering techniques, Prompt evaluation.
+Course module: Accessing Claude with the API.
 
 ## Accessing Claude with the API
 - [x] Accessing the API
@@ -12,23 +12,6 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - [x] Response streaming
 - [x] Structured data
 - [x] Quiz
-
-## Prompt engineering techniques
-- [ ] Prompt engineering
-- [ ] Being clear and direct
-- [ ] Being specific
-- [ ] Structure with XML tags
-- [ ] Providing examples
-- [ ] Quiz
-
-## Prompt evaluation
-- [ ] Prompt evaluation
-- [ ] A typical eval workflow
-- [ ] Generating test datasets
-- [ ] Running the eval
-- [ ] Model based grading
-- [ ] Code based grading
-- [ ] Quiz
 
 ## Notes
 
@@ -45,7 +28,7 @@ Course modules: Accessing Claude with the API, Prompt engineering techniques, Pr
 - Setup: $5 credit with auto-reload skipped, plus a low monthly spend limit.
 
 ### Making a request
-- Code: `01-request/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/01-request/index.ts [experiment]`.
+- Code: `01-request/index.ts`. Run: `npx tsx --env-file=.env 1-api/01-request/index.ts [experiment]`.
 - `content` is a list of blocks, not a string. I extract the text by filtering blocks with `type === "text"`. A model with thinking enabled can put a `thinking` block before the text.
 - `max_tokens` is a ceiling. With `max_tokens: 20` the answer is cut mid-sentence and `stop_reason` becomes `max_tokens`. A normal finish gives `end_turn`.
 - Errors are thrown, not returned. Typed SDK classes: `AuthenticationError` (401, bad key), `NotFoundError` (404, unknown model), `BadRequestError` (400, missing field such as `messages`).
@@ -112,7 +95,7 @@ Example response (real output of `01-request/index.ts`, `claude-haiku-4-5`):
 - `cache_*` fields: prompt caching counters, all zero here because caching is not used.
 
 ### Multi-Turn conversations
-- Code: `02-multi-turn/index.ts`, shared helpers (including `chat`) in `lib.ts`. Run: `npx tsx --env-file=.env stage-1-api/02-multi-turn/index.ts [experiment]` with `conversation` (default), `stateless`, `growth`, `two-users` or `assistant-first`.
+- Code: `02-multi-turn/index.ts`, shared helpers (including `chat`) in `lib.ts`. Run: `npx tsx --env-file=.env 1-api/02-multi-turn/index.ts [experiment]` with `conversation` (default), `stateless`, `growth`, `two-users` or `assistant-first`.
 - The API keeps no state. A conversation is a list of messages that I maintain and send in full on every request.
 - Each turn: add the user message, call the API, add the reply to the list as an `assistant` message, repeat.
 - Helpers take the list as a parameter (`Anthropic.MessageParam[]`) instead of using a global one, so each experiment gets its own history.
@@ -154,7 +137,7 @@ Example request for the second turn (the body sent by `chat(messages)` after the
 - The API keeps no state, so the system prompt must be sent on every request. It counts as input tokens each time.
 - `chat(messages, system?)` in `lib.ts` passes `system` straight through. The lesson's Python needs a conditional because `system=None` is rejected, but in TypeScript an `undefined` property is dropped when the body is serialized, so no condition is needed (the multi-turn exercise runs fine with `system` undefined).
 - `system` also accepts an array of text blocks, not only a string. That form is needed for prompt caching later.
-- Code: `03-system-prompt/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/03-system-prompt/index.ts`.
+- Code: `03-system-prompt/index.ts`. Run: `npx tsx --env-file=.env 1-api/03-system-prompt/index.ts`.
 - Results for "How do I solve 5x + 2 = 3 for x?" on `claude-haiku-4-5`:
   - No system prompt: 25 input tokens, full solution.
   - Weak prompt (`patient math tutor`): 29 input tokens, still a full solution. A role name alone did not change the behavior.
@@ -184,7 +167,7 @@ Example request with a system prompt (the body sent by `chat(messages, system)`)
 - At every step the model computes probabilities for the next token and then samples one. `temperature` (0 to 1, default 1.0) reshapes those probabilities: near 0 the most likely token almost always wins, near 1 the choice is spread out.
 - It changes the odds, not the guarantee. Even at 0 two calls can differ slightly, and at 1 they can come out similar.
 - Rough guide: low (0 to 0.3) for facts, code, data extraction and moderation; medium (0.4 to 0.7) for summaries and problem solving; high (0.8 to 1) for brainstorming and creative writing.
-- Code: `04-temperature/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/04-temperature/index.ts`.
+- Code: `04-temperature/index.ts`. Run: `npx tsx --env-file=.env 1-api/04-temperature/index.ts`.
 - `@anthropic-ai/sdk` 1.8.0 sends `anthropic-version: 2026-10-21`. With that version `temperature` is rejected with `400 invalid_request_error: temperature: Extra inputs are not permitted`, even on `claude-haiku-4-5`, and the SDK types have no `temperature` field.
 - Overriding the header for one call (`anthropic-version: 2023-06-01`) makes it work on `claude-haiku-4-5`. The body is asserted back to the SDK type because the field is not typed. The override is used only in this exercise, not in `lib.ts`.
 - Results for "Give me one movie idea in one sentence." (3 runs each):
@@ -210,7 +193,7 @@ Example request with a temperature (needs the older API version header):
 
 ### Response streaming
 - Without streaming the server waits for the whole answer before returning anything, which can mean many seconds without feedback. With streaming the text arrives in small pieces while it is generated. It is still a single request.
-- Code: `05-streaming/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/05-streaming/index.ts`.
+- Code: `05-streaming/index.ts`. Run: `npx tsx --env-file=.env 1-api/05-streaming/index.ts`.
 - `stream: true` in `client.messages.create(...)` returns an async iterable of raw events, read with `for await`.
 - Event order: `message_start` (carries the input token count), `content_block_start`, many `content_block_delta`, `content_block_stop`, `message_delta` (carries `stop_reason` and `output_tokens`), `message_stop`. The `type` values are snake_case; the lesson's `MessageStart` style names are Python class names.
 - The text is in `content_block_delta`, in `event.delta.text`, when `event.delta.type === "text_delta"`. A chunk is a fragment of tokens, not a whole word.
@@ -247,12 +230,12 @@ Example request (the only change from a normal request is `stream`):
 - The text still has leading and trailing newlines, so parse with `JSON.parse(text.trim())` inside a `try/catch`, because it throws `SyntaxError` on invalid JSON.
 - The same idea works for code, lists or CSV: find what Claude wraps the content in, then use it as prefill and stop sequence.
 - Limits: if the JSON contains ` ``` ` inside a value, generation stops there; if `max_tokens` is too small, the JSON is cut and parsing fails.
-- Code: `06-structured-data/index.ts`. Run: `npx tsx --env-file=.env stage-1-api/06-structured-data/index.ts [experiment]` with `plain`, `prefill`, `prefill-stop` or `haiku-5-5`. No argument runs the first three.
+- Code: `06-structured-data/index.ts`. Run: `npx tsx --env-file=.env 1-api/06-structured-data/index.ts [experiment]` with `plain`, `prefill`, `prefill-stop` or `haiku-5-5`. No argument runs the first three.
 - Results on `claude-haiku-4-5` for "Generate a very short EventBridge rule as JSON":
   - `plain`: the text starts with ` ```json ` and ends with a closing fence; `JSON.parse` fails with an unexpected token.
   - `prefill`: the JSON starts clean but the closing fence comes back too; `JSON.parse` fails with "Unexpected non-whitespace character after JSON".
   - `prefill-stop`: `stop_reason: stop_sequence`, `stop_sequence: "```"`, and `JSON.parse` succeeds.
-- On `claude-haiku-5-5` the same request fails with `400 invalid_request_error: This model does not support assistant message prefill. The conversation must end with a user message.` Newer models need structured outputs instead (stage 2).
+- On `claude-haiku-5-5` the same request fails with `400 invalid_request_error: This model does not support assistant message prefill. The conversation must end with a user message.` Newer models need structured outputs instead (section 4).
 
 Example request with a prefill and a stop sequence:
 
