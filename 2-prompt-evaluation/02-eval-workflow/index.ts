@@ -1,0 +1,50 @@
+import { chat, costUsd, describeError } from '../../lib.js';
+
+// Run: npx tsx --env-file=.env 2-prompt-evaluation/02-eval-workflow/index.ts
+// Eval workflow steps 1-3: draft a prompt, build a dataset, feed it through Claude.
+
+const dataset = ["What's 2+2?", 'How do I make oatmeal?', 'How far away is the Moon?'];
+
+function buildPrompt(question: string): string {
+  return `Please answer the user's question:
+
+${question}`;
+}
+
+function buildPromptV2(question: string): string {
+  return `Please answer the user's question:
+
+${question}
+
+Answer the question with ample detail`;
+}
+
+type Result = { question: string; answer: string };
+
+async function run(label: string, build: (question: string) => string): Promise<{ results: Result[]; cost: number }> {
+  const results: Result[] = [];
+  let cost = 0;
+
+  for (const question of dataset) {
+    const { text, usage } = await chat([{ role: 'user', content: build(question) }]);
+    results.push({ question, answer: text });
+    cost += costUsd(usage);
+    console.log(`[${label}] ${question}\n${text}\n`);
+  }
+
+  return { results, cost };
+}
+
+const averageLength = (results: Result[]) =>
+  Math.round(results.reduce((sum, { answer }) => sum + answer.length, 0) / results.length);
+
+try {
+  const v1 = await run('v1', buildPrompt);
+  const v2 = await run('v2', buildPromptV2);
+
+  console.log(`Average answer length: v1 ${averageLength(v1.results)} chars, v2 ${averageLength(v2.results)} chars`);
+  console.log(`Total cost: $${(v1.cost + v2.cost).toFixed(6)}`);
+} catch (error) {
+  console.error(describeError(error));
+  process.exitCode = 1;
+}
