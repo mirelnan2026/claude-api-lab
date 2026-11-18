@@ -30,7 +30,7 @@ npm run typecheck                                   # type-check the whole repo
 | # | Folder | Course module | Status |
 | --- | --- | --- | --- |
 | 1 | [`1-api`](1-api/NOTES.md) | Accessing Claude with the API | done |
-| 2 | [`2-prompt-evaluation`](2-prompt-evaluation/NOTES.md) | Prompt evaluation | todo |
+| 2 | [`2-prompt-evaluation`](2-prompt-evaluation/NOTES.md) | Prompt evaluation | done |
 | 3 | [`3-prompt-engineering`](3-prompt-engineering/NOTES.md) | Prompt engineering techniques | todo |
 | 4 | [`4-tool-use`](4-tool-use/NOTES.md) | Tool use with Claude | todo |
 | 5 | [`5-rag`](5-rag/NOTES.md) | RAG and Agentic Search (optional) | todo |

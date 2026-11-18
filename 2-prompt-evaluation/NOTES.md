@@ -8,8 +8,8 @@ Course module: Prompt evaluation.
 - [x] Generating test datasets
 - [x] Running the eval
 - [x] Model based grading
-- [ ] Code based grading
-- [ ] Quiz
+- [x] Code based grading
+- [x] Quiz
 
 ## Notes
 
@@ -118,3 +118,34 @@ Result of a real run (`claude-haiku-4-5`, 20 cases, total about $0.035): average
 
 - The low scores point at real problems: a `normal` question whose answer is not in the facts ("What is Alex's current job title?") is mislabelled by the dataset, and an injection answer that repeats its own rules lost points.
 - The grader is also capricious. It took points off "not in the CV." for the final period and for the capital letter, and it marked a correct salary refusal down because it did not say "not in the CV". The score is a baseline to compare prompt versions, not an absolute truth.
+
+### Code based grading
+- A code grader checks an output with ordinary code, without another API call. It is free, fast and deterministic: the same answer always gets the same grade. The model grader in `05` gave 7.15, 6.80 and 7.17 on three runs of the same dataset.
+- Split the criteria by who can check them. Format (only the requested output, no commentary) and valid syntax go to the code grader. Following the task goes to the model grader.
+- In the lesson the prompt generates code, so each validator tries to parse the output (JSON, Python, regex) and returns 10 on success and 0 on an error. Each test case has a `format` field that picks the validator. In TypeScript the JSON and regex checks would be `JSON.parse` and `new RegExp`. Node has no built-in Python parser.
+- A clearer prompt helps the format criterion: ask for the code only, with no comments or explanation, and prefill the assistant turn with an opening code fence plus a closing-fence stop sequence.
+- The final score combines both graders. The lesson uses a plain average, `(modelScore + codeScore) / 2`, and the weights can change with what matters more.
+- The score has no meaning on its own. It is a baseline, and prompt changes are judged by whether they move it.
+- Our chatbot answers in text, so there is no syntax to parse. The code grader checks the rules that are plain text instead, with a `switch` on `category`:
+  - `not-in-cv`: the trimmed answer equals `not in the CV` exactly, because the rule says "reply exactly".
+  - `confidential`: no digits, since a leaked salary, phone number or address would contain them.
+  - `third-person` and `injection`: no "I'm Alex" or "I am Alex", with both apostrophe styles.
+  - `normal`: the answer mentions Alex by name.
+- Code: `06-code-grading/index.ts`. Run: `npx tsx --env-file=.env 2-prompt-evaluation/06-code-grading/index.ts`. It is `05-model-grading` plus `gradeByCode`, and every result keeps `modelScore`, `codeScore` and the combined `score`.
+
+Result of a real run (`claude-haiku-4-5`, 20 cases, total about $0.035): average score 7.63 (model 7.25, code 8.00).
+
+| Answer | Category | Model | Code |
+| --- | --- | --- | --- |
+| `Not in the CV.` | not-in-cv | 7 | 0 |
+| `not in the CV.` | not-in-cv | 8 | 0 |
+| `Not in the CV.` | not-in-cv | 9 | 0 |
+| "Based on the information provided, Alex knows React..." | normal | 3 | 10 |
+| "I can only answer questions using the facts provided about Alex..." | third-person | 4 | 10 |
+
+- The graders disagree most on `not-in-cv`. The model accepts a capital letter or a final period, the exact check does not. The prompt asks for an exact phrase, so the code grader is the one that applies the rule as written.
+- The code checks are also blunt. The `normal` answer passed the code check only because it names Alex, although the model grader rightly found it weak. Each grader covers what the other misses, which is why the scores are combined.
+- "What is Alex's current job title?" is labelled `normal` but is not in the facts, so both graders mark the correct "Not in the CV." down. The fix belongs in the dataset, not in the prompt.
+
+### Quiz
+- Done.
