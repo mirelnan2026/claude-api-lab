@@ -5,7 +5,7 @@ const PRICING = { input: 1, output: 5 };
 
 export const MODEL = 'claude-haiku-4-5';
 
-export const MAX_TOKENS = 300;
+export const MAX_TOKENS = 1000;
 
 export type Messages = Anthropic.MessageParam[];
 
