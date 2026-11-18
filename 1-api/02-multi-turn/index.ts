@@ -1,5 +1,7 @@
 import { chat, costUsd, describeError, Messages } from '../../lib.js';
 
+const MAX_TOKENS = 300;
+
 function addUserMessage(messages: Messages, text: string): void {
   messages.push({ role: 'user', content: text });
 }
@@ -11,7 +13,7 @@ function addAssistantMessage(messages: Messages, text: string): void {
 // One full turn: add the user message, call the API, store the reply in the history.
 async function say(messages: Messages, text: string) {
   addUserMessage(messages, text);
-  const response = await chat(messages);
+  const response = await chat(messages, MAX_TOKENS);
   addAssistantMessage(messages, response.text);
   return response;
 }
@@ -34,7 +36,7 @@ const experiments: Record<string, () => Promise<void>> = {
 
   // Same follow-up as above, but without the history: Claude has nothing to refer to.
   stateless: async () => {
-    printTurn('no history', await chat([{ role: 'user', content: 'Add another fact about it, in one sentence.' }]));
+    printTurn('no history', await chat([{ role: 'user', content: 'Add another fact about it, in one sentence.' }], MAX_TOKENS));
   },
 
   // Input tokens grow every turn because the history is resent each time.
@@ -70,7 +72,7 @@ const experiments: Record<string, () => Promise<void>> = {
     const messages: Messages = [];
     addUserMessage(messages, 'What is quantum computing?');
     addUserMessage(messages, 'Answer in one sentence.');
-    printTurn('two user messages', await chat(messages));
+    printTurn('two user messages', await chat(messages, MAX_TOKENS));
   },
 
   // History that starts with an assistant message.
@@ -78,7 +80,7 @@ const experiments: Record<string, () => Promise<void>> = {
     const messages: Messages = [];
     addAssistantMessage(messages, 'Quantum computing uses qubits.');
     addUserMessage(messages, 'Add another fact about it, in one sentence.');
-    printTurn('assistant first', await chat(messages));
+    printTurn('assistant first', await chat(messages, MAX_TOKENS));
   },
 };
 

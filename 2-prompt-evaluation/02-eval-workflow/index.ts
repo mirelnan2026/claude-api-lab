@@ -3,6 +3,8 @@ import { chat, costUsd, describeError } from '../../lib.js';
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/02-eval-workflow/index.ts
 // Eval workflow steps 1-3: draft a prompt, build a dataset, feed it through Claude.
 
+const MAX_TOKENS = 300;
+
 const dataset = ["What's 2+2?", 'How do I make oatmeal?', 'How far away is the Moon?'];
 
 function buildPrompt(question: string): string {
@@ -26,7 +28,7 @@ async function run(label: string, build: (question: string) => string): Promise<
   let cost = 0;
 
   for (const question of dataset) {
-    const { text, usage } = await chat([{ role: 'user', content: build(question) }]);
+    const { text, usage } = await chat([{ role: 'user', content: build(question) }], MAX_TOKENS);
     results.push({ question, answer: text });
     cost += costUsd(usage);
     console.log(`[${label}] ${question}\n${text}\n`);

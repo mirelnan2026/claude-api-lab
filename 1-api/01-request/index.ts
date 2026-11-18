@@ -1,5 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { client, costUsd, describeError, extractText, MAX_TOKENS, MODEL } from '../../lib.js';
+import { client, costUsd, describeError, extractText, MODEL } from '../../lib.js';
+
+const MAX_TOKENS = 300;
 
 const PROMPT = 'What is quantum computing? Answer in one sentence';
 

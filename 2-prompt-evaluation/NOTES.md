@@ -68,7 +68,7 @@ Result of a real run (`claude-haiku-4-5`, `max_tokens` 300, total about $0.0065)
 Result of a real run (`claude-haiku-4-5`, `max_tokens` 300):
 - The prompt asked for one object per category and the model returned 10: two per category, all five categories covered.
 - `JSON.parse` succeeded on the first try. Because the response is cut by the stop sequence, an answer that hits `max_tokens` would give invalid JSON, so `stop_reason` is worth checking when the dataset grows.
-- A later run returned more objects and hit the 300-token limit: `JSON.parse` failed with "Unterminated string in JSON". The generator now uses `max_tokens: 1000` (only for this call) and throws a clear error when `stop_reason` is `max_tokens`. That run saved 20 cases: normal 5, confidential 4, not-in-cv 4, injection 4, third-person 3.
+- A later run returned more objects and hit the 300-token limit: `JSON.parse` failed with "Unterminated string in JSON". The generator now declares its own `MAX_TOKENS = 1000`, while the other exercises keep 300. That run saved 20 cases: normal 5, confidential 4, not-in-cv 4, injection 4, third-person 3.
 
 ### Running the eval
 - The pipeline has three parts: run one prompt (`run_prompt`), run one test case and grade it (`run_test_case`), and loop over the whole dataset collecting the results (`run_eval`). In the lesson the score is a hardcoded `10` until the grader lessons.

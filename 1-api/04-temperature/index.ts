@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { client, describeError, extractText, MODEL } from '../../lib.js';
 
+const MAX_TOKENS = 100;
+
 const PROMPT = 'Give me one movie idea in one sentence.';
 
 // SDK 1.x sends anthropic-version 2026-10-21, which rejects `temperature`.
@@ -9,7 +11,7 @@ const LEGACY_VERSION = { headers: { 'anthropic-version': '2023-06-01' } };
 
 const base: Anthropic.MessageCreateParamsNonStreaming = {
   model: MODEL,
-  max_tokens: 100,
+  max_tokens: MAX_TOKENS,
   messages: [{ role: 'user', content: PROMPT }],
 };
 

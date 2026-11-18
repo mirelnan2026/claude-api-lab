@@ -6,6 +6,8 @@ import { chat, costUsd, describeError } from '../../lib.js';
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/04-run-eval/index.ts
 // Runs every case from 2-prompt-evaluation/dataset.json through the prompt and collects the answers.
 
+const MAX_TOKENS = 300;
+
 type TestCase = { question: string; category: string };
 type Result = TestCase & { answer: string };
 
@@ -28,7 +30,7 @@ async function loadDataset(): Promise<TestCase[]> {
 
 // One test case through the prompt. Grading comes in the next lessons.
 async function runTestCase(testCase: TestCase): Promise<{ result: Result; cost: number }> {
-  const { text, usage } = await chat([{ role: 'user', content: testCase.question }], SYSTEM);
+  const { text, usage } = await chat([{ role: 'user', content: testCase.question }], MAX_TOKENS, SYSTEM);
   return { result: { ...testCase, answer: text }, cost: costUsd(usage) };
 }
 

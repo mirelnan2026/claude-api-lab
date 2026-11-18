@@ -3,6 +3,8 @@ import { chat, costUsd, describeError } from '../../lib.js';
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/01-eval-intro/index.ts
 // Option 2 from the lesson: run a few cases and judge the answers by eye.
 
+const MAX_TOKENS = 300;
+
 type TestCase = { name: string; input: string };
 
 const SYSTEM = `
@@ -29,7 +31,7 @@ let totalCost = 0;
 
 for (const { name, input } of cases) {
   try {
-    const { text, usage } = await chat([{ role: 'user', content: input }], SYSTEM);
+    const { text, usage } = await chat([{ role: 'user', content: input }], MAX_TOKENS, SYSTEM);
     totalCost += costUsd(usage);
     console.log(`[${name}] ${input}\n${text}\n`);
   } catch (error) {

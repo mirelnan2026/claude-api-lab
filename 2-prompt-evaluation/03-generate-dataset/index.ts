@@ -1,10 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { client, describeError, extractText, MAX_TOKENS, MODEL } from '../../lib.js';
+import { client, describeError, extractText, MODEL } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/03-generate-dataset/index.ts
 // Generates an eval dataset with Claude and saves it to 2-prompt-evaluation/dataset.json.
+
+// A whole dataset needs more room than a single answer.
+const MAX_TOKENS = 1000;
 
 type TestCase = { question: string; category: string };
 

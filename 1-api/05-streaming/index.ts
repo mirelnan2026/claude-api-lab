@@ -1,4 +1,6 @@
-import { client, costUsd, describeError, MAX_TOKENS, MODEL } from '../../lib.js';
+import { client, costUsd, describeError, MODEL } from '../../lib.js';
+
+const MAX_TOKENS = 300;
 
 const SHORT_PROMPT = 'Write a 1 sentence description of a fake database';
 const LONG_PROMPT = 'Write a description of a fake database in about 150 words';

@@ -21,7 +21,7 @@ npm run typecheck                                                 # tsc --noEmit
 
 ## Structure
 
-Exercises live in `N-module/NN-topic/index.ts`. Shared code lives in the root `lib.ts`: `MODEL`, `MAX_TOKENS`, the `client`, `costUsd(usage)`, `extractText(message)`, `describeError(error)` and `chat(messages, system?)`. Exercises import it as `../../lib.js`; the `.js` extension is required by `NodeNext` module resolution even though the file is `.ts`. The code is ESM and uses top-level `await`. `tsconfig.json` is strict with `noUncheckedIndexedAccess`, and lists `"types": ["node"]` explicitly because TypeScript 7 does not load Node types on its own.
+Exercises live in `N-module/NN-topic/index.ts`. Shared code lives in the root `lib.ts`: `MODEL`, the `client`, `costUsd(usage)`, `extractText(message)`, `describeError(error)` and `chat(messages, maxTokens, system?)`. Each exercise declares its own `const MAX_TOKENS` (300 by default, smaller or larger when the lesson needs it) and passes it to `chat` or to `client.messages.create`. Exercises import it as `../../lib.js`; the `.js` extension is required by `NodeNext` module resolution even though the file is `.ts`. The code is ESM and uses top-level `await`. `tsconfig.json` is strict with `noUncheckedIndexedAccess`, and lists `"types": ["node"]` explicitly because TypeScript 7 does not load Node types on its own.
 
 ## Things that are easy to get wrong
 

@@ -1,5 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { client, describeError, extractText, MAX_TOKENS, MODEL } from '../../lib.js';
+import { client, describeError, extractText, MODEL } from '../../lib.js';
+
+const MAX_TOKENS = 300;
 
 const PROMPT = 'Generate a very short EventBridge rule as JSON';
 

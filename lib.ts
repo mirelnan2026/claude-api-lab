@@ -5,8 +5,6 @@ const PRICING = { input: 1, output: 5 };
 
 export const MODEL = 'claude-haiku-4-5';
 
-export const MAX_TOKENS = 1000;
-
 export type Messages = Anthropic.MessageParam[];
 
 // Reads ANTHROPIC_API_KEY from the environment (run with --env-file=.env).
@@ -34,10 +32,15 @@ export function extractText(message: Anthropic.Message): string {
 }
 
 // The API keeps no state: every call sends the whole history.
-export async function chat(messages: Messages, system?: string): Promise<{ text: string; usage: Anthropic.Usage }> {
+// Each exercise passes its own maxTokens, so the output limit is visible where it is used.
+export async function chat(
+  messages: Messages,
+  maxTokens: number,
+  system?: string,
+): Promise<{ text: string; usage: Anthropic.Usage }> {
   const message = await client.messages.create({
     model: MODEL,
-    max_tokens: MAX_TOKENS,
+    max_tokens: maxTokens,
     messages,
     system
   });
