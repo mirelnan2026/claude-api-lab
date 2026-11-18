@@ -7,7 +7,10 @@ const MAX_TOKENS = 300;
 
 const dataset = ["What's 2+2?", 'How do I make oatmeal?', 'How far away is the Moon?'];
 
-function buildPrompt(question: string): string {
+type Result = { question: string; answer: string };
+
+// Two versions of the same template. Only the last line differs, so its effect is measurable.
+function buildPromptV1(question: string): string {
   return `Please answer the user's question:
 
 ${question}`;
@@ -21,14 +24,12 @@ ${question}
 Answer the question with ample detail`;
 }
 
-type Result = { question: string; answer: string };
-
-async function run(label: string, build: (question: string) => string): Promise<{ results: Result[]; cost: number }> {
+async function run(label: string, buildPrompt: (question: string) => string): Promise<{ results: Result[]; cost: number }> {
   const results: Result[] = [];
   let cost = 0;
 
   for (const question of dataset) {
-    const { text, usage } = await chat([{ role: 'user', content: build(question) }], MAX_TOKENS);
+    const { text, usage } = await chat([{ role: 'user', content: buildPrompt(question) }], { maxTokens: MAX_TOKENS });
     results.push({ question, answer: text });
     cost += costUsd(usage);
     console.log(`[${label}] ${question}\n${text}\n`);
@@ -37,11 +38,14 @@ async function run(label: string, build: (question: string) => string): Promise<
   return { results, cost };
 }
 
-const averageLength = (results: Result[]) =>
-  Math.round(results.reduce((sum, { answer }) => sum + answer.length, 0) / results.length);
+function averageLength(results: Result[]): number {
+  let totalLength = 0;
+  for (const result of results) totalLength += result.answer.length;
+  return Math.round(totalLength / results.length);
+}
 
 try {
-  const v1 = await run('v1', buildPrompt);
+  const v1 = await run('v1', buildPromptV1);
   const v2 = await run('v2', buildPromptV2);
 
   console.log(`Average answer length: v1 ${averageLength(v1.results)} chars, v2 ${averageLength(v2.results)} chars`);

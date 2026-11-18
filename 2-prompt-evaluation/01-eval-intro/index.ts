@@ -29,13 +29,15 @@ const cases: TestCase[] = [
 
 let totalCost = 0;
 
+// The cases are independent, so a failed one is printed and the others still run.
 for (const { name, input } of cases) {
   try {
-    const { text, usage } = await chat([{ role: 'user', content: input }], MAX_TOKENS, SYSTEM);
+    const { text, usage } = await chat([{ role: 'user', content: input }], { maxTokens: MAX_TOKENS, system: SYSTEM });
     totalCost += costUsd(usage);
     console.log(`[${name}] ${input}\n${text}\n`);
   } catch (error) {
     console.log(`[${name}] ${describeError(error)}\n`);
+    process.exitCode = 1;
   }
 }
 

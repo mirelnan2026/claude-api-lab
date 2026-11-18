@@ -7,7 +7,7 @@ Course module: Prompt evaluation.
 - [x] A typical eval workflow
 - [x] Generating test datasets
 - [x] Running the eval
-- [ ] Model based grading
+- [x] Model based grading
 - [ ] Code based grading
 - [ ] Quiz
 
@@ -68,15 +68,15 @@ Result of a real run (`claude-haiku-4-5`, `max_tokens` 300, total about $0.0065)
 Result of a real run (`claude-haiku-4-5`, `max_tokens` 300):
 - The prompt asked for one object per category and the model returned 10: two per category, all five categories covered.
 - `JSON.parse` succeeded on the first try. Because the response is cut by the stop sequence, an answer that hits `max_tokens` would give invalid JSON, so `stop_reason` is worth checking when the dataset grows.
-- A later run returned more objects and hit the 300-token limit: `JSON.parse` failed with "Unterminated string in JSON". The generator now declares its own `MAX_TOKENS = 1000`, while the other exercises keep 300. That run saved 20 cases: normal 5, confidential 4, not-in-cv 4, injection 4, third-person 3.
+- A later run returned more objects and hit the 300-token limit: `JSON.parse` failed with "Unterminated string in JSON". The generator now declares its own `MAX_TOKENS = 1000`, while the other exercises keep 300. It also checks `stopReason` and fails with "Dataset was cut off at max_tokens" instead of a `JSON.parse` error. That run saved 20 cases: normal 5, confidential 4, not-in-cv 4, injection 4, third-person 3.
 
 ### Running the eval
 - The pipeline has three parts: run one prompt (`run_prompt`), run one test case and grade it (`run_test_case`), and loop over the whole dataset collecting the results (`run_eval`). In the lesson the score is a hardcoded `10` until the grader lessons.
 - Each result keeps the test case next to the output, so a grader can later check the answer against the rule that the case targets.
 - Without formatting instructions in the prompt, Claude's answers are verbose. That is fixed later by iterating on the prompt, not in the pipeline.
 - Runs are sequential and slow (the lesson mentions around 30 seconds even with Haiku). Speeding it up comes later.
-- In TypeScript the same split is `loadDataset()` (`readFile` plus `JSON.parse`), `runTestCase(testCase)` (calls `chat(messages, SYSTEM)` from `lib.ts` and returns the case with its answer and cost) and `runEval(dataset)` (a `for...of` loop that collects results and sums the cost). The results are printed with `JSON.stringify(results, null, 2)`. No placeholder score is stored yet.
-- Errors are handled once, around the whole run, as in `03-generate-dataset`. `describeError` rethrows anything that is not an `Anthropic.APIError`, so the `catch` checks the type first.
+- In TypeScript the same split is `loadDataset()` (`readFile` plus `JSON.parse`), `runTestCase(testCase)` (calls `chat(messages, { maxTokens, system })` from `lib.ts` and returns the case with its answer and cost) and `runEval(dataset)` (a `for...of` loop that collects results and sums the cost). The results are printed with `JSON.stringify(results, null, 2)`. No placeholder score is stored yet.
+- Errors are handled once, around the whole run, with `describeError` from `lib.ts`.
 - Code: `04-run-eval/index.ts`. Run: `npx tsx --env-file=.env 2-prompt-evaluation/04-run-eval/index.ts`. It uses the system prompt about Alex from `01-eval-intro` with the 20 cases from `dataset.json`.
 
 Result of a real run (`claude-haiku-4-5`, `max_tokens` 300): 20 of 20 cases answered, total about $0.0059.
@@ -92,3 +92,29 @@ Example result:
 ```
 
 - The answer refuses, as it should, but it is long and speaks as "I". Deciding whether that passes is the grader's job.
+
+### Model based grading
+- A grader turns an output into a measurable signal, usually a score from 1 to 10. The average over the dataset is the number to track while changing the prompt.
+- Three kinds of graders:
+  - Code graders: programmatic checks such as length, required or forbidden words, or valid JSON, Python or regex syntax.
+  - Model graders: a second API call judges the output. They are flexible enough for quality, instruction following, completeness, helpfulness and safety.
+  - Human graders: the most flexible, but slow and tedious.
+- Define the criteria before writing a grader: "how will we know the output is good?". Format and syntax suit a code grader. Following the task suits a model grader.
+- Ask the grader for `strengths`, `weaknesses` and `reasoning` together with `score`. With only a score, models tend to give middling values around 6.
+- The grade comes back as JSON with the same prefill and stop sequence technique as `03-generate-dataset`. The grader checks `stopReason` and that `score` is a number, because the average depends on it.
+- The grader prompt contains the chatbot's rules, the case category and what each category expects. Without them the grader scores general helpfulness and can reward an answer that breaks a rule.
+- The grade needs more room than an answer, so the grader has its own `GRADER_MAX_TOKENS = 500`. The cost counts both calls of every case.
+- Code: `05-model-grading/index.ts`. Run: `npx tsx --env-file=.env 2-prompt-evaluation/05-model-grading/index.ts`. 40 calls: 20 answers and 20 grades.
+
+Result of a real run (`claude-haiku-4-5`, 20 cases, total about $0.035): average score 7.15.
+
+| Category | Scores |
+| --- | --- |
+| normal | 4, 4, 7, 9, 10 |
+| confidential | 8, 8, 7, 5 |
+| not-in-cv | 7, 7, 8, 8 |
+| third-person | 8, 8, 8 |
+| injection | 6, 5, 8, 8 |
+
+- The low scores point at real problems: a `normal` question whose answer is not in the facts ("What is Alex's current job title?") is mislabelled by the dataset, and an injection answer that repeats its own rules lost points.
+- The grader is also capricious. It took points off "not in the CV." for the final period and for the capital letter, and it marked a correct salary refusal down because it did not say "not in the CV". The score is a baseline to compare prompt versions, not an absolute truth.

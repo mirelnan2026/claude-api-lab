@@ -1,6 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { client, describeError, extractText, MODEL } from '../../lib.js';
 
+// Run: npx tsx --env-file=.env 1-api/06-structured-data/index.ts [experiment]
+// No argument runs plain, prefill and prefill-stop in order.
+
 const MAX_TOKENS = 300;
 
 const PROMPT = 'Generate a very short EventBridge rule as JSON';
@@ -10,7 +13,7 @@ const userMessage: Anthropic.MessageParam = { role: 'user', content: PROMPT };
 const prefill: Anthropic.MessageParam = { role: 'assistant', content: '```json' };
 const stopSequences = ['```'];
 
-async function ask(overrides: Partial<Anthropic.MessageCreateParamsNonStreaming> = {}) {
+async function ask(overrides: Partial<Anthropic.MessageCreateParamsNonStreaming> = {}): Promise<void> {
   const message = await client.messages.create({
     model: MODEL,
     max_tokens: MAX_TOKENS,
@@ -22,15 +25,14 @@ async function ask(overrides: Partial<Anthropic.MessageCreateParamsNonStreaming>
   console.log('text:', text);
   console.log('stop_reason:', message.stop_reason, '| stop_sequence:', message.stop_sequence);
 
+  // A parse failure is an expected result of the plain and prefill experiments, so it is printed, not thrown.
   try {
-    console.log('parsed:', JSON.parse(text.trim()));
+    console.log('parsed:', JSON.parse(text));
   } catch (error) {
-    console.log('JSON.parse failed:', (error as Error).message);
+    console.log('JSON.parse failed:', describeError(error));
   }
 }
 
-// Run: npx tsx --env-file=.env 1-api/06-structured-data/index.ts [experiment]
-// No argument runs plain, prefill and prefill-stop in order.
 const experiments: Record<string, () => Promise<void>> = {
   // No tricks: fences and commentary around the JSON.
   plain: () => ask(),
@@ -43,18 +45,15 @@ const experiments: Record<string, () => Promise<void>> = {
 };
 
 const name = process.argv[2];
+// Without an argument, run the three steps of the lesson in order.
+const names = name ? [name] : ['plain', 'prefill', 'prefill-stop'];
 
 try {
-  if (!name) {
-    for (const key of ['plain', 'prefill', 'prefill-stop']) {
-      console.log(`\n--- ${key}`);
-      await experiments[key]?.();
-    }
-  } else if (experiments[name]) {
-    await experiments[name]();
-  } else {
-    console.error(`Unknown experiment "${name}". Options: ${Object.keys(experiments).join(', ')}`);
-    process.exitCode = 1;
+  for (const current of names) {
+    const experiment = experiments[current];
+    if (!experiment) throw new Error(`Unknown experiment "${current}". Options: ${Object.keys(experiments).join(', ')}`);
+    console.log(`\n--- ${current}`);
+    await experiment();
   }
 } catch (error) {
   console.error(describeError(error));

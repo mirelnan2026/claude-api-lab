@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chat, costUsd, describeError } from '../../lib.js';
@@ -30,7 +29,10 @@ async function loadDataset(): Promise<TestCase[]> {
 
 // One test case through the prompt. Grading comes in the next lessons.
 async function runTestCase(testCase: TestCase): Promise<{ result: Result; cost: number }> {
-  const { text, usage } = await chat([{ role: 'user', content: testCase.question }], MAX_TOKENS, SYSTEM);
+  const { text, usage } = await chat([{ role: 'user', content: testCase.question }], {
+    maxTokens: MAX_TOKENS,
+    system: SYSTEM,
+  });
   return { result: { ...testCase, answer: text }, cost: costUsd(usage) };
 }
 
@@ -55,7 +57,6 @@ try {
   console.log(JSON.stringify(results, null, 2));
   console.log(`Ran ${results.length} cases, total cost: $${cost.toFixed(6)}`);
 } catch (error) {
-  // API errors get the typed description; anything else (for example a JSON.parse failure) shows its message.
-  console.error(error instanceof Anthropic.APIError ? describeError(error) : (error as Error).message);
+  console.error(describeError(error));
   process.exitCode = 1;
 }

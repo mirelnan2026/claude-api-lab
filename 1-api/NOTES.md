@@ -135,7 +135,7 @@ Example request for the second turn (the body sent by `chat(messages)` after the
 - `system` is a top-level request parameter next to `model`, `max_tokens` and `messages`. It is not a message with a system role inside `messages`.
 - A system prompt sets the role, tone and limits of the answer. It guides how Claude responds and keeps it on task; it does not change the model.
 - The API keeps no state, so the system prompt must be sent on every request. It counts as input tokens each time.
-- `chat(messages, system?)` in `lib.ts` passes `system` straight through. The lesson's Python needs a conditional because `system=None` is rejected, but in TypeScript an `undefined` property is dropped when the body is serialized, so no condition is needed (the multi-turn exercise runs fine with `system` undefined).
+- `chat(messages, { maxTokens, system })` in `lib.ts` passes `system` straight through. The lesson's Python needs a conditional because `system=None` is rejected, but in TypeScript an `undefined` property is dropped when the body is serialized, so no condition is needed (the multi-turn exercise runs fine with `system` undefined).
 - `system` also accepts an array of text blocks, not only a string. That form is needed for prompt caching later.
 - Code: `03-system-prompt/index.ts`. Run: `npx tsx --env-file=.env 1-api/03-system-prompt/index.ts`.
 - Results for "How do I solve 5x + 2 = 3 for x?" on `claude-haiku-4-5`:

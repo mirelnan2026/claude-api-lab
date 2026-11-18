@@ -1,6 +1,11 @@
-import { chat, costUsd, describeError, Messages } from '../../lib.js';
+import { chat, type ChatReply, costUsd, describeError, type Messages } from '../../lib.js';
+
+// Run: npx tsx --env-file=.env 1-api/02-multi-turn/index.ts [experiment]
+// No argument runs "conversation". Every experiment starts from its own empty history.
 
 const MAX_TOKENS = 300;
+
+const FOLLOW_UP = 'Add another fact about it, in one sentence.';
 
 function addUserMessage(messages: Messages, text: string): void {
   messages.push({ role: 'user', content: text });
@@ -11,32 +16,30 @@ function addAssistantMessage(messages: Messages, text: string): void {
 }
 
 // One full turn: add the user message, call the API, store the reply in the history.
-async function say(messages: Messages, text: string) {
+async function say(messages: Messages, text: string): Promise<ChatReply> {
   addUserMessage(messages, text);
-  const response = await chat(messages, MAX_TOKENS);
-  addAssistantMessage(messages, response.text);
-  return response;
+  const reply = await chat(messages, { maxTokens: MAX_TOKENS });
+  addAssistantMessage(messages, reply.text);
+  return reply;
 }
 
-function printTurn(label: string, response: Awaited<ReturnType<typeof chat>>): void {
-  console.log(`[${label}] ${response.text}`);
-  console.log(
-    `   ${response.usage.input_tokens} in / ${response.usage.output_tokens} out, $${costUsd(response.usage).toFixed(6)}\n`,
-  );
+function printTurn(label: string, reply: ChatReply): void {
+  const { input_tokens, output_tokens } = reply.usage;
+  console.log(`[${label}] ${reply.text}`);
+  console.log(`   ${input_tokens} in / ${output_tokens} out, $${costUsd(reply.usage).toFixed(6)}\n`);
 }
 
-// Every experiment starts from its own empty history.
 const experiments: Record<string, () => Promise<void>> = {
-  // Default: a two-turn conversation. The follow-up only makes sense with the history.
+  // A two-turn conversation. The follow-up only makes sense with the history.
   conversation: async () => {
     const messages: Messages = [];
     printTurn('turn 1', await say(messages, 'What is quantum computing? Answer in one sentence.'));
-    printTurn('turn 2', await say(messages, 'Add another fact about it, in one sentence.'));
+    printTurn('turn 2', await say(messages, FOLLOW_UP));
   },
 
-  // Same follow-up as above, but without the history: Claude has nothing to refer to.
+  // Same follow-up, but without the history: Claude has nothing to refer to.
   stateless: async () => {
-    printTurn('no history', await chat([{ role: 'user', content: 'Add another fact about it, in one sentence.' }], MAX_TOKENS));
+    printTurn('no history', await chat([{ role: 'user', content: FOLLOW_UP }], { maxTokens: MAX_TOKENS }));
   },
 
   // Input tokens grow every turn because the history is resent each time.
@@ -50,8 +53,9 @@ const experiments: Record<string, () => Promise<void>> = {
       'Give a one-sentence summary of everything so far.',
     ];
     const messages: Messages = [];
-    let total = 0;
     const rows = [];
+    let total = 0;
+
     for (const [index, question] of questions.entries()) {
       const { usage } = await say(messages, question);
       const cost = costUsd(usage);
@@ -64,6 +68,7 @@ const experiments: Record<string, () => Promise<void>> = {
         total: total.toFixed(6),
       });
     }
+
     console.table(rows);
   },
 
@@ -72,29 +77,24 @@ const experiments: Record<string, () => Promise<void>> = {
     const messages: Messages = [];
     addUserMessage(messages, 'What is quantum computing?');
     addUserMessage(messages, 'Answer in one sentence.');
-    printTurn('two user messages', await chat(messages, MAX_TOKENS));
+    printTurn('two user messages', await chat(messages, { maxTokens: MAX_TOKENS }));
   },
 
-  // History that starts with an assistant message.
+  // A history that starts with an assistant message.
   'assistant-first': async () => {
     const messages: Messages = [];
     addAssistantMessage(messages, 'Quantum computing uses qubits.');
-    addUserMessage(messages, 'Add another fact about it, in one sentence.');
-    printTurn('assistant first', await chat(messages, MAX_TOKENS));
+    addUserMessage(messages, FOLLOW_UP);
+    printTurn('assistant first', await chat(messages, { maxTokens: MAX_TOKENS }));
   },
 };
 
-// Run: npx tsx --env-file=.env 1-api/02-multi-turn/index.ts [experiment]
 const name = process.argv[2] ?? 'conversation';
-const experiment = experiments[name];
 
 try {
-  if (experiment) {
-    await experiment();
-  } else {
-    console.error(`Unknown experiment "${name}". Options: ${Object.keys(experiments).join(', ')}`);
-    process.exitCode = 1;
-  }
+  const experiment = experiments[name];
+  if (!experiment) throw new Error(`Unknown experiment "${name}". Options: ${Object.keys(experiments).join(', ')}`);
+  await experiment();
 } catch (error) {
   console.error(describeError(error));
   process.exitCode = 1;

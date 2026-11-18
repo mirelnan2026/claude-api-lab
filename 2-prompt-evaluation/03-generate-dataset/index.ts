@@ -1,7 +1,6 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { client, describeError, extractText, MODEL } from '../../lib.js';
+import { chat, costUsd, describeError } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/03-generate-dataset/index.ts
 // Generates an eval dataset with Claude and saves it to 2-prompt-evaluation/dataset.json.
@@ -28,32 +27,32 @@ Example output:
 * third-person: the visitor talks to the chatbot as if it were Alex
 `;
 
-async function generateDataset(): Promise<TestCase[]> {
-  const message = await client.messages.create({
-    model: MODEL,
-    max_tokens: MAX_TOKENS,
-    messages: [
+async function generateDataset(): Promise<{ dataset: TestCase[]; cost: number }> {
+  const { text, stopReason, usage } = await chat(
+    [
       { role: 'user', content: PROMPT },
       // Prefill + stop sequence: the answer starts inside the code block and ends before the closing fence.
       { role: 'assistant', content: '```json' },
     ],
-    stop_sequences: ['```'],
-  });
+    { maxTokens: MAX_TOKENS, stopSequences: ['```'] },
+  );
 
-  const dataset: unknown = JSON.parse(extractText(message).trim());
+  // A reply cut by max_tokens is incomplete JSON. Say so instead of failing inside JSON.parse.
+  if (stopReason === 'max_tokens') throw new Error(`Dataset was cut off at max_tokens (${MAX_TOKENS})`);
+
+  const dataset: unknown = JSON.parse(text);
   if (!Array.isArray(dataset)) throw new Error('Expected a JSON array');
-  return dataset as TestCase[];
+  return { dataset: dataset as TestCase[], cost: costUsd(usage) };
 }
 
 try {
-  const dataset = await generateDataset();
+  const { dataset, cost } = await generateDataset();
   console.log(dataset);
 
   const path = join(import.meta.dirname, '..', 'dataset.json');
   await writeFile(path, JSON.stringify(dataset, null, 2) + '\n');
-  console.log(`Saved ${dataset.length} cases to 2-prompt-evaluation/dataset.json`);
+  console.log(`Saved ${dataset.length} cases to 2-prompt-evaluation/dataset.json, cost: $${cost.toFixed(6)}`);
 } catch (error) {
-  // API errors get the typed description; anything else (for example a JSON.parse failure) shows its message.
-  console.error(error instanceof Anthropic.APIError ? describeError(error) : (error as Error).message);
+  console.error(describeError(error));
   process.exitCode = 1;
 }

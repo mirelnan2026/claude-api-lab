@@ -21,7 +21,7 @@ npm run typecheck                                                 # tsc --noEmit
 
 ## Structure
 
-Exercises live in `N-module/NN-topic/index.ts`. Shared code lives in the root `lib.ts`: `MODEL`, the `client`, `costUsd(usage)`, `extractText(message)`, `describeError(error)` and `chat(messages, maxTokens, system?)`. Each exercise declares its own `const MAX_TOKENS` (300 by default, smaller or larger when the lesson needs it) and passes it to `chat` or to `client.messages.create`. Exercises import it as `../../lib.js`; the `.js` extension is required by `NodeNext` module resolution even though the file is `.ts`. The code is ESM and uses top-level `await`. `tsconfig.json` is strict with `noUncheckedIndexedAccess`, and lists `"types": ["node"]` explicitly because TypeScript 7 does not load Node types on its own.
+Exercises live in `N-module/NN-topic/index.ts`. Shared code lives in the root `lib.ts`: `MODEL`, the `client`, `costUsd(usage)`, `extractText(message)`, `describeError(error)` (one line for any thrown value) and `chat(messages, { maxTokens, system?, stopSequences? })`, which returns `{ text, stopReason, usage }`. Each exercise declares its own `const MAX_TOKENS` (300 by default, smaller or larger when the lesson needs it). Everything else, including prompts, types and the prefill + stop sequence technique, stays inside each exercise so it reads on its own. Keep the code at the level of the current lesson: no abstractions or topics from later lessons. Exercises import it as `../../lib.js`; the `.js` extension is required by `NodeNext` module resolution even though the file is `.ts`. The code is ESM and uses top-level `await`. `tsconfig.json` is strict with `noUncheckedIndexedAccess`, and lists `"types": ["node"]` explicitly because TypeScript 7 does not load Node types on its own.
 
 ## Things that are easy to get wrong
 
@@ -35,6 +35,7 @@ Exercises live in `N-module/NN-topic/index.ts`. Shared code lives in the root `l
 
 - **Language:** all files in the repo (README, `NOTES.md`, code comments, commit messages) are in English. The user chats in Romanian, so reply in Romanian.
 - **Per lesson:** explain the lesson, give a short exercise (two or three steps, no optional extensions), then review the user's code and complete `NOTES.md`. The user writes the exercise code unless they explicitly ask for it. When improving their code, fix what is wrong without adding features.
+- **Code level (applies to every file, for the whole project):** write like a senior engineer, so that a mid engineer reads it easily. Prefer explicit code over abstractions: no generic helpers, clever types or shared modules that hide what the lesson teaches. Use only the topics and syntax taught up to the current lesson, nothing from later lessons. Fix real bugs with plain inline checks.
 - **`NOTES.md`:** tick the lesson in the checklist, then add plain lesson notes, results from real runs and, where useful, a short example request or response as formatted JSON. No "mistakes corrected" sections.
 - **Git:** the user runs `git commit` and `git push` themselves. Suggest one-line commit messages with no body and no `Co-Authored-By` trailer.
 - **Scope:** only this repo. Do not touch or plan work for any other project.

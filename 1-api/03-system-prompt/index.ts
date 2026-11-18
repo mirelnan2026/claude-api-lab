@@ -1,4 +1,7 @@
-import { chat, costUsd, Messages } from '../../lib.js';
+import { chat, costUsd, describeError, type Messages } from '../../lib.js';
+
+// Run: npx tsx --env-file=.env 1-api/03-system-prompt/index.ts
+// The same question without a system prompt, with a weak one and with a full one, then a follow-up.
 
 const MAX_TOKENS = 300;
 
@@ -11,7 +14,7 @@ Guide them to a solution step by step.
 `;
 
 async function show(label: string, messages: Messages, system?: string): Promise<string> {
-  const { text, usage } = await chat(messages, MAX_TOKENS, system);
+  const { text, usage } = await chat(messages, { maxTokens: MAX_TOKENS, system });
   console.log(`[${label}] ${usage.input_tokens} in / ${usage.output_tokens} out, $${costUsd(usage).toFixed(6)}`);
   console.log(`${text}\n`);
   return text;
@@ -19,13 +22,18 @@ async function show(label: string, messages: Messages, system?: string): Promise
 
 const firstTurn: Messages = [{ role: 'user', content: QUESTION }];
 
-await show('no system prompt', firstTurn);
-await show('weak system prompt', firstTurn, 'patient math tutor');
-const hint = await show('tutor system prompt', firstTurn, TUTOR);
+try {
+  await show('no system prompt', firstTurn);
+  await show('weak system prompt', firstTurn, 'patient math tutor');
+  const hint = await show('tutor system prompt', firstTurn, TUTOR);
 
-// The system prompt is not stored by the API: this follow-up is sent without it.
-await show('follow-up, no system prompt', [
-  ...firstTurn,
-  { role: 'assistant', content: hint },
-  { role: 'user', content: 'I think I should subtract 2 from both sides first.' },
-]);
+  // The API does not store the system prompt: this follow-up is sent without it.
+  await show('follow-up, no system prompt', [
+    ...firstTurn,
+    { role: 'assistant', content: hint },
+    { role: 'user', content: 'I think I should subtract 2 from both sides first.' },
+  ]);
+} catch (error) {
+  console.error(describeError(error));
+  process.exitCode = 1;
+}
