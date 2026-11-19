@@ -7,7 +7,7 @@ Course module: Prompt engineering techniques.
 - [x] Being clear and direct
 - [x] Being specific
 - [x] Structure with XML tags
-- [ ] Providing examples
+- [x] Providing examples
 - [ ] Quiz
 
 ## Notes
@@ -132,3 +132,38 @@ Run on the same 5 cases: **average score 7.50** (8, 7, 7.5, 7.5, 7.5), against 7
 - No answer was cut off.
 - The "totals do not add up" weakness is gone from the reasoning; one grade even calls the macro calculations accurate.
 - The remaining weaknesses are the same as before: no hydration strategy, no workout timing, and plans that feel generic for the goal. Guideline 7 still forbids the extra notes the grader asks for.
+
+### Providing examples
+
+Examples are input/output pairs in the prompt that show Claude what you want instead of describing it. One example is one-shot prompting; several are multi-shot.
+
+The lesson's case is sentiment analysis. "Yeah, sure, that was the best movie I've seen since 'Plan 9 from Outer Space'" looks positive but is sarcastic. Two examples fix it: "Great game tonight!" → Positive, and the sarcastic "Oh yeah, I really needed a flight delay tonight! Excellent!" → Negative, plus a sentence on why sarcasm needs care.
+
+- Use examples for corner cases, complex output formats (a specific JSON shape), an exact style or tone, and ambiguous inputs. Use multi-shot to cover several scenarios.
+- Good examples come from evals: take the highest-scoring output and use its input/output pair.
+- After the example, say why it is ideal, so Claude learns the reasoning and not only the format.
+- Wrap examples in XML tags (`<sample_input>`, `<ideal_output>`), say explicitly what they are ("Here is an example input with an ideal response"), and target your most common failure cases.
+
+In TypeScript, `06-examples` is a copy of `05-xml-tags` with one example after the guidelines (`SAMPLE_INPUT`, `IDEAL_OUTPUT` and a sentence on why it is good).
+
+Picking the example:
+- The example athlete is the course's (180 cm, 75 kg, maintain weight and improve power, lactose intolerant), not a case from `dataset.json`, so no test case gets its own answer as the example.
+- The 05 prompt generated three plans for it; they scored 7.5, 7.5 and 7.
+- Neither 7.5 plan was usable as is: one had whey protein for a lactose intolerant athlete (the grader missed it), the other stated a target and totals of 2,850 and 2,900 kcal while its meals add up to 2,500. The second one was kept, with the target and totals corrected to the real sum (2,500 kcal, 141 g protein, 81 g fat, 299 g carbs). An example with wrong numbers would teach wrong numbers.
+- The highest score is a starting point, not a guarantee: read the example before putting it in the prompt.
+
+Run on the same 5 cases: **average score 7.70** (7.5, 7.5, 7.5, 8.5, 7.5), against 7.50 for XML tags, total cost about $0.034. The prompt is longer because of the example, so input tokens went up.
+
+- The answers now follow the example's format. All five grades say the three criteria are met.
+- The gain of 0.2 is within the grader's variance, but it is the highest average of the module, and the lowest single score went up to 7.5.
+- The remaining weaknesses have moved away from format and correctness to nutrition advice: calorie targets the grader finds too high or too low for the goal, no hydration or micronutrient notes, and no explanation of how targets were derived. Guideline 7 still forbids those notes.
+
+Scores across the module, same 5 cases and grader:
+
+| Exercise | Technique | Average |
+|---|---|---|
+| `02-baseline` | naive question | 5.00 |
+| `03-clear-direct` | direct first line | 7.60 |
+| `04-specific` | guidelines | 7.40 |
+| `05-xml-tags` | athlete data in a tag | 7.50 |
+| `06-examples` | one-shot example | 7.70 |
