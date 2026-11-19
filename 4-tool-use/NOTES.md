@@ -5,7 +5,7 @@ Course module: Tool use with Claude.
 ## Tool use with Claude
 - [x] Introducing tool use
 - [x] Project overview
-- [ ] Tool functions
+- [x] Tool functions
 - [ ] Tool schemas
 - [ ] Handling message blocks
 - [ ] Sending tool results
@@ -67,3 +67,33 @@ Run from 2026-11-19T20:22Z (checked against Python's `datetime`):
 - Short durations are fine; 1000 days is off by one, the kind of error that is easy to miss.
 - Hours are the worst: 2500 hours is 104 days and 4 hours, and Claude answered about 34 days. A wrong reminder date with no warning is exactly why the tool is needed.
 - Total cost about $0.0005.
+
+### Tool functions
+
+A tool function is a plain function in your code that runs when Claude asks for extra data. If a user asks "What time is it?", Claude asks for the time, and your code calls the function and sends back the result.
+
+Best practices:
+- Descriptive names for the function and its parameters.
+- Validate inputs: raise an error when a required parameter is empty or invalid.
+- Meaningful error messages: Claude sees them and may retry the call with corrected parameters ("Location cannot be empty" tells it exactly what to fix).
+
+The first tool of the project, from the lesson:
+
+```python
+def get_current_datetime(date_format="%Y-%m-%d %H:%M:%S"):
+    if not date_format:
+        raise ValueError("date_format cannot be empty")
+    return datetime.now().strftime(date_format)
+```
+
+The format parameter lets Claude ask for the time in the shape it needs: `"%H:%M"` gives `"14:30"`. The function is only the first step; the JSON schema that describes it to Claude and the chat integration come next.
+
+In TypeScript, `03-tool-functions` has `getCurrentDatetime(dateFormat = '%Y-%m-%d %H:%M:%S')`. JavaScript has no `strftime`, so it replaces the six codes the lesson uses (`%Y %m %d %H %M %S`) by hand, with `padStart(2, '0')` and `getMonth() + 1` because months start at 0. It uses local time, like `datetime.now()`. No API call, so it runs without `.env` and costs nothing.
+
+Run output:
+
+```
+default: 2026-11-19 22:29:25
+%H:%M:   22:29
+empty:   date_format cannot be empty
+```
