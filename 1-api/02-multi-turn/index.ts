@@ -2,6 +2,23 @@ import { chat, type ChatReply, costUsd, describeError, type Messages } from '../
 
 // Run: npx tsx --env-file=.env 1-api/02-multi-turn/index.ts [experiment]
 // No argument runs "conversation". Every experiment starts from its own empty history.
+//
+// Call order:
+//
+//   experiments[name]()                default: conversation
+//      ├─ conversation    ─► say() ×2 ─► printTurn()
+//      ├─ stateless       ─► chat(follow-up only) ─► printTurn()
+//      ├─ growth          ─► say() ×6 ─► console.table(rows)
+//      ├─ two-users       ─► addUserMessage() ×2 ─► chat() ─► printTurn()
+//      └─ assistant-first ─► addAssistantMessage() ─► addUserMessage() ─► chat() ─► printTurn()
+//
+//   say(messages, text)                one full turn
+//      ├─► addUserMessage(messages, text)
+//      ├─► chat(messages)
+//      └─► addAssistantMessage(messages, reply.text)
+//        │
+//        ▼
+//   on error: describeError(error)
 
 const MAX_TOKENS = 300;
 

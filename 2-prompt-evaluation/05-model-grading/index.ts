@@ -4,6 +4,22 @@ import { chat, costUsd, describeError } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/05-model-grading/index.ts
 // Runs every case from 2-prompt-evaluation/dataset.json through the prompt, then grades each answer with a second call.
+//
+// Call order:
+//
+//   loadDataset()                      read 2-prompt-evaluation/dataset.json
+//        │
+//        ▼
+//   runEval(dataset)                   for each test case, one after another:
+//        │
+//        └─► runTestCase(testCase)
+//               ├─► chat([question], { system: SYSTEM })   the answer
+//               └─► gradeByModel(testCase, answer)
+//                      ├─► buildGraderPrompt(testCase, answer)
+//                      └─► chat(...)                       the grade, as JSON
+//        │
+//        ▼
+//   averageScore(results)              print the results, the average and the cost
 
 const MAX_TOKENS = 300;
 // The grade holds strengths, weaknesses and reasoning, so it needs more room than an answer.

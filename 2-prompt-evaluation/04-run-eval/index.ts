@@ -4,6 +4,19 @@ import { chat, costUsd, describeError } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/04-run-eval/index.ts
 // Runs every case from 2-prompt-evaluation/dataset.json through the prompt and collects the answers.
+//
+// Call order:
+//
+//   loadDataset()                      read 2-prompt-evaluation/dataset.json
+//        │
+//        ▼
+//   runEval(dataset)                   for each test case, one after another:
+//        │
+//        └─► runTestCase(testCase)
+//               └─► chat([question], { system: SYSTEM })   the answer
+//        │
+//        ▼
+//   print the results and the total cost
 
 const MAX_TOKENS = 300;
 

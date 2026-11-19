@@ -2,6 +2,15 @@ import { chat, costUsd, describeError } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/01-eval-intro/index.ts
 // Option 2 from the lesson: run a few cases and judge the answers by eye.
+//
+// Call order:
+//
+//   for each case, one after another:
+//      └─► chat([input], { system: SYSTEM })  ─► print answer, add cost
+//             on error: describeError(error)   the other cases still run
+//        │
+//        ▼
+//   print total cost
 
 const MAX_TOKENS = 300;
 

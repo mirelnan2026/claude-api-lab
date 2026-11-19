@@ -2,6 +2,25 @@ import { chat, costUsd, describeError, type Messages } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 1-api/03-system-prompt/index.ts
 // The same question without a system prompt, with a weak one and with a full one, then a follow-up.
+//
+// Call order:
+//
+//   show('no system prompt', firstTurn)
+//        │
+//        ▼
+//   show('weak system prompt', firstTurn, 'patient math tutor')
+//        │
+//        ▼
+//   show('tutor system prompt', firstTurn, TUTOR)       returns the hint
+//        │
+//        ▼
+//   show('follow-up, no system prompt', [question, hint, follow-up])
+//
+//   show(label, messages, system?)
+//      └─► chat(messages, { system })  ─► print usage, cost and text
+//        │
+//        ▼
+//   on error: describeError(error)
 
 const MAX_TOKENS = 300;
 

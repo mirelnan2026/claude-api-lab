@@ -3,6 +3,19 @@ import { client, costUsd, describeError, extractText, MODEL } from '../../lib.js
 
 // Run: npx tsx --env-file=.env 1-api/01-request/index.ts [experiment]
 // No argument sends one normal request. An experiment breaks it on purpose.
+//
+// Call order:
+//
+//   no argument ──► ask()                              print text, block types, stop_reason, usage, cost
+//
+//   [experiment] ──► experiments[name]()
+//                       ├─ max-tokens  ─► ask({ max_tokens: 20 })
+//                       ├─ bad-key     ─► badClient.messages.create(...)
+//                       ├─ bad-model   ─► ask({ model: 'claude-does-not-exist' })
+//                       └─ no-messages ─► ask({ messages: undefined })
+//        │
+//        ▼
+//   on error: describeError(error)                     one line, exit code 1
 
 const MAX_TOKENS = 300;
 

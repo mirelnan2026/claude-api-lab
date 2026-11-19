@@ -3,6 +3,23 @@ import { client, describeError, extractText, MODEL } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 1-api/06-structured-data/index.ts [experiment]
 // No argument runs plain, prefill and prefill-stop in order.
+//
+// Call order:
+//
+//   for each name (default: plain, prefill, prefill-stop):
+//      └─► experiments[name]()
+//             ├─ plain        ─► ask()
+//             ├─ prefill      ─► ask({ messages: [userMessage, prefill] })
+//             ├─ prefill-stop ─► ask({ messages: [userMessage, prefill], stop_sequences })
+//             └─ haiku-5-5    ─► ask({ model: 'claude-haiku-5-5', ... })
+//
+//   ask(overrides)
+//      ├─► client.messages.create(...)
+//      ├─► print text, stop_reason, stop_sequence
+//      └─► JSON.parse(text)             a failure is printed, not thrown
+//        │
+//        ▼
+//   on error: describeError(error)
 
 const MAX_TOKENS = 300;
 

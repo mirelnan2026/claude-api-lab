@@ -3,6 +3,18 @@ import { client, describeError, extractText, MODEL } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 1-api/04-temperature/index.ts
 // Three answers at temperature 0 and three at 1, then the same request without the version override.
+//
+// Call order:
+//
+//   for temperature 0, then 1:
+//      └─► idea(temperature, LEGACY_VERSION) ×3
+//             └─► client.messages.create({ ...request, temperature }, headers)
+//        │
+//        ▼
+//   idea(0)                            no override: the API rejects temperature
+//        │
+//        ▼
+//   describeError(error)               printed as the expected result
 
 const MAX_TOKENS = 100;
 

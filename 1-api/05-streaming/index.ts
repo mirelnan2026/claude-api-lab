@@ -2,6 +2,25 @@ import { client, costUsd, describeError, MODEL } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 1-api/05-streaming/index.ts
 // Raw stream events first, then the stream helper with a short and a long answer.
+//
+// Call order:
+//
+//   rawEvents()
+//      └─► client.messages.create({ stream: true })  ─► for await each event: print by event.type
+//        │
+//        ▼
+//   streamAnswer(SHORT_PROMPT)
+//        │
+//        ▼
+//   streamAnswer(LONG_PROMPT)
+//
+//   streamAnswer(prompt)
+//      ├─► client.messages.stream(...)
+//      ├─► stream.on('text')            print each chunk, remember the time of the first one
+//      └─► stream.finalMessage()        print stop_reason, usage, first chunk and total time
+//        │
+//        ▼
+//   on error: describeError(error)
 
 const MAX_TOKENS = 300;
 

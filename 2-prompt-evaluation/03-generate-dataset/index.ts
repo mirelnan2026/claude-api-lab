@@ -4,6 +4,19 @@ import { chat, costUsd, describeError } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/03-generate-dataset/index.ts
 // Generates an eval dataset with Claude and saves it to 2-prompt-evaluation/dataset.json.
+//
+// Call order:
+//
+//   generateDataset()
+//      ├─► chat([PROMPT, prefill '```json'], { stopSequences: ['```'] })
+//      ├─► check stopReason             cut off at max_tokens → error
+//      └─► JSON.parse(text)             must be an array
+//        │
+//        ▼
+//   writeFile(dataset.json)            print the count and the cost
+//        │
+//        ▼
+//   on error: describeError(error)
 
 // A whole dataset needs more room than a single answer.
 const MAX_TOKENS = 1000;

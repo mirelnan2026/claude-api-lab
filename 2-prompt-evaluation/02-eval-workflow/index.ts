@@ -2,6 +2,23 @@ import { chat, costUsd, describeError } from '../../lib.js';
 
 // Run: npx tsx --env-file=.env 2-prompt-evaluation/02-eval-workflow/index.ts
 // Eval workflow steps 1-3: draft a prompt, build a dataset, feed it through Claude.
+//
+// Call order:
+//
+//   run('v1', buildPromptV1)
+//        │
+//        ▼
+//   run('v2', buildPromptV2)
+//        │
+//        ▼
+//   averageLength(v1.results), averageLength(v2.results)   print both and the total cost
+//
+//   run(label, buildPrompt)            for each question, one after another:
+//      ├─► buildPrompt(question)
+//      └─► chat(...)                   the answer
+//        │
+//        ▼
+//   on error: describeError(error)
 
 const MAX_TOKENS = 300;
 

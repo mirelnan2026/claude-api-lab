@@ -5,6 +5,23 @@ import { chat, costUsd, describeError } from '../../lib.js';
 // Run: npx tsx --env-file=.env 3-prompt-engineering/02-baseline/index.ts
 // Evaluates a deliberately naive meal plan prompt on 3-prompt-engineering/dataset.json.
 // Its average score is the baseline that the next lessons try to beat.
+//
+// Call order:
+//
+//   loadDataset()                      read 3-prompt-engineering/dataset.json
+//        │
+//        ▼
+//   runEval(dataset)                   for each test case, one after another:
+//        │
+//        └─► runTestCase(testCase)
+//               ├─► buildPrompt(testCase)
+//               ├─► chat(...)                          the meal plan (answer)
+//               └─► gradeByModel(testCase, answer)
+//                      ├─► buildGraderPrompt(testCase, answer)
+//                      └─► chat(...)                   the grade, as JSON
+//        │
+//        ▼
+//   averageScore(results)              print the reasoning per case, the average and the cost
 
 // A meal plan is long. At 300 tokens it would be cut off and lose points for that alone.
 const MAX_TOKENS = 1000;
