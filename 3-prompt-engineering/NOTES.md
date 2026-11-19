@@ -8,7 +8,7 @@ Course module: Prompt engineering techniques.
 - [x] Being specific
 - [x] Structure with XML tags
 - [x] Providing examples
-- [ ] Quiz
+- [x] Quiz
 
 ## Notes
 
@@ -167,3 +167,7 @@ Scores across the module, same 5 cases and grader:
 | `04-specific` | guidelines | 7.40 |
 | `05-xml-tags` | athlete data in a tag | 7.50 |
 | `06-examples` | one-shot example | 7.70 |
+
+### Quiz
+
+Done, 5 of 5 correct.
