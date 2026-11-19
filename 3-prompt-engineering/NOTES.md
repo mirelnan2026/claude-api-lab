@@ -5,7 +5,7 @@ Course module: Prompt engineering techniques.
 ## Prompt engineering techniques
 - [x] Prompt engineering
 - [x] Being clear and direct
-- [ ] Being specific
+- [x] Being specific
 - [ ] Structure with XML tags
 - [ ] Providing examples
 - [ ] Quiz
@@ -65,3 +65,33 @@ Run on the same 5 cases: **average score 7.60** (8, 7, 8, 8, 7), up from the 5.0
 - The answers are now concrete plans with calorie totals, macros, portions and times. The "template instead of a plan" weakness is gone.
 - The new weaknesses are about accuracy: meal calories that do not add up to the stated target, a low carb total for a powerlifter, and tamari (a soy product) in the no-soy plan.
 - Longer plans cost more: 2 of 5 answers hit `MAX_TOKENS` (1000) and were cut off, and the grader took points for it. `MAX_TOKENS` stays the same here so the comparison with the baseline holds; asking for a compact plan is a job for the next lesson, Being specific.
+
+### Being specific
+
+Without guidelines Claude picks the length, structure and content itself, and picks differently each time. Specific guidelines give it a clear target, so the output gets more consistent and better.
+
+Two types of guidelines, often used together:
+- Output quality guidelines: the qualities the output must have (length, structure and format, elements to include, tone or style). Use them in almost every prompt.
+- Process steps: the steps Claude follows before answering, for example brainstorm three options, pick one, then outline it. Use them for complex problems (troubleshooting, decisions, critical thinking) where Claude should consider several angles before it answers.
+
+The course added six guidelines to the meal plan prompt and the score went from 3.92 to 7.86.
+
+In TypeScript, `04-specific` is a copy of `03-clear-direct` with a guidelines block after the first line. Guidelines 1-6 are the lesson's, guideline 7 sets the length, because 2 of 5 plans were cut off at `MAX_TOKENS` in the previous run:
+
+```
+Guidelines:
+1. Include accurate daily calorie amount
+2. Show protein, fat, and carb amounts
+3. Specify when to eat each meal
+4. Use only foods that fit restrictions
+5. List all portion sizes in grams
+6. Keep budget-friendly if mentioned
+7. Keep the plan compact: no introduction, tips or notes after the meals
+```
+
+Run on the same 5 cases: **average score 7.40** (7, 6.5, 7, 8.5, 8), against 7.60 for clear and direct, total cost about $0.028 (was $0.037).
+
+- No answer was cut off, and the shorter plans made the run about 25% cheaper.
+- The score did not go up. The difference of 0.2 is within the grader's run-to-run variance (the same answers in module 2 scored 6.80 to 7.17). On this dataset clear and direct had already removed the big weakness, so there was less left to fix than in the course (3.92).
+- The remaining weaknesses: meal totals that do not add up to the stated targets, and missing hydration or workout timing advice. Guideline 7 forbids notes after the meals, so the shorter format and the grader's wish for extra advice pull in opposite directions.
+- This run changed several things at once (seven guidelines), so it does not show which guideline helped or hurt.
