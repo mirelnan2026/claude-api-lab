@@ -4,7 +4,7 @@ Course module: Tool use with Claude.
 
 ## Tool use with Claude
 - [x] Introducing tool use
-- [ ] Project overview
+- [x] Project overview
 - [ ] Tool functions
 - [ ] Tool schemas
 - [ ] Handling message blocks
@@ -38,3 +38,32 @@ In TypeScript, `01-intro` uses no tool syntax yet (that starts in the next lesso
 - with `<current_date>` filled by `new Date().toISOString()`: Claude answers "Today's date is November 19, 2026 and it is a Thursday", which is correct.
 
 The second call does steps 3 and 4 by hand, but our code decided up front which data to send. With tool use, Claude decides when and what it needs. Total cost about $0.0007.
+
+### Project overview
+
+The module project is a reminder assistant: "Set a reminder for my doctor's appointment. It's a week from Thursday" should get "OK, I will remind you."
+
+Three limitations stand in the way, and each one gets a tool:
+
+| Limitation | Tool |
+|---|---|
+| Claude may know the date, but not the exact time | `get_current_datetime` |
+| Claude is not reliable at date arithmetic, especially far into the future | `add_duration_to_datetime` |
+| Claude has no way to set a reminder | `set_reminder` |
+
+The tools are built one at a time, simplest first. In the end Claude combines them: get the current time, add the duration, set the reminder. The principle: when the model has a limitation, extend it with a tool instead of working around it in the prompt.
+
+In TypeScript, `02-project-overview` checks the date arithmetic limitation with no tools yet. It sends the current datetime in `<current_datetime>`, asks Claude for the date after each duration (`YYYY-MM-DD` only), and compares it with the date calculated by `addDuration` using UTC `Date` methods. That function is what the `add_duration_to_datetime` tool will do later.
+
+Run from 2026-11-19T20:22Z (checked against Python's `datetime`):
+
+| Duration | Claude | Correct | |
+|---|---|---|---|
+| +10 days | 2026-11-29 | 2026-11-29 | OK |
+| +100 days | 2027-02-27 | 2027-02-27 | OK |
+| +1000 days | 2029-08-16 | 2029-08-15 | wrong by one day |
+| +2500 hours | 2026-12-23 | 2027-03-04 | wrong by over two months |
+
+- Short durations are fine; 1000 days is off by one, the kind of error that is easy to miss.
+- Hours are the worst: 2500 hours is 104 days and 4 hours, and Claude answered about 34 days. A wrong reminder date with no warning is exactly why the tool is needed.
+- Total cost about $0.0005.
