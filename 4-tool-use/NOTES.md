@@ -6,7 +6,7 @@ Course module: Tool use with Claude.
 - [x] Introducing tool use
 - [x] Project overview
 - [x] Tool functions
-- [ ] Tool schemas
+- [x] Tool schemas
 - [ ] Handling message blocks
 - [ ] Sending tool results
 - [ ] Multi-turn conversations with tools
@@ -97,3 +97,40 @@ default: 2026-11-19 22:29:25
 %H:%M:   22:29
 empty:   date_format cannot be empty
 ```
+
+### Tool schemas
+
+Claude never sees the function's code, only a description of it with three parts:
+- `name`: a clear, descriptive name (`get_weather`).
+- `description`: what the tool does, when to use it and what it returns. Aim for 3-4 sentences.
+- `input_schema`: a JSON Schema of the arguments, with a detailed description for each one and the list of required ones.
+
+JSON Schema is not AI specific: it is an older data validation standard that the AI community adopted for describing function parameters.
+
+The easy way to write one is to ask Claude: give it the function code and the Anthropic tool use docs, with "Write a valid JSON schema spec for the purposes of tool calling for this function. Follow the best practices listed in the attached documentation."
+
+Conventions from the lesson: name the schema after the function (`get_current_datetime_schema`) and type it with the SDK type (`ToolParam` in Python) so mistakes in the schema show up before the API call.
+
+In TypeScript, `04-tool-schemas` copies `getCurrentDatetime` from `03-tool-functions` and adds `getCurrentDatetimeSchema: Anthropic.Tool` (the TypeScript equivalent of `ToolParam`). `name` stays `get_current_datetime` in snake_case, because that is the name Claude sees.
+
+The schema has to describe our function, not the course's. The course says "Uses Python's strftime format codes", but our TypeScript function only replaces six codes, so the `date_format` description lists exactly those, and says any other text is returned as is:
+
+```json
+{
+  "name": "get_current_datetime",
+  "description": "Returns the current local date and time as a string, formatted with the given format. Use it whenever you need the current date or time, for example to answer \"what time is it\" or before calculating a date relative to now. You do not know the current time yourself, so call this tool instead of guessing.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "date_format": {
+        "type": "string",
+        "description": "Format of the returned datetime. Supported codes: %Y (4-digit year), %m (month, 01-12), %d (day, 01-31), %H (hour, 00-23), %M (minute, 00-59), %S (second, 00-59). Any other text is returned as is. Must not be empty.",
+        "default": "%Y-%m-%d %H:%M:%S"
+      }
+    },
+    "required": []
+  }
+}
+```
+
+No API call yet; the schema goes to Claude in the next lessons.
