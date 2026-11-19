@@ -6,7 +6,7 @@ Course module: Prompt engineering techniques.
 - [x] Prompt engineering
 - [x] Being clear and direct
 - [x] Being specific
-- [ ] Structure with XML tags
+- [x] Structure with XML tags
 - [ ] Providing examples
 - [ ] Quiz
 
@@ -95,3 +95,40 @@ Run on the same 5 cases: **average score 7.40** (7, 6.5, 7, 8.5, 8), against 7.6
 - The score did not go up. The difference of 0.2 is within the grader's run-to-run variance (the same answers in module 2 scored 6.80 to 7.17). On this dataset clear and direct had already removed the big weakness, so there was less left to fix than in the course (3.92).
 - The remaining weaknesses: meal totals that do not add up to the stated targets, and missing hydration or workout timing advice. Guideline 7 forbids notes after the meals, so the shorter format and the grader's wish for extra advice pull in opposite directions.
 - This run changed several things at once (seven guidelines), so it does not show which guideline helped or hurt.
+
+### Structure with XML tags
+
+When a prompt holds a lot of content, Claude can mix up which text is an instruction and which is data, or where one section ends. XML tags put clear boundaries around each piece.
+
+- Large data: wrap 20 pages of sales records in `<sales_records>` so they do not blend with the instructions.
+- Mixed content: when debugging with documentation, `<my_code>` and `<docs>` keep the code and the docs apart.
+- Tag names are your own, there are no official ones. Descriptive names work best: `<sales_records>` beats `<data>`, `<athlete_information>` says what it holds.
+- Use them for large context, mixed content types, prompts that interpolate several variables, or simply as delimiters. The gain is small on short prompts and grows with prompt size.
+
+The graders in this repo already use tags (`<task>`, `<inputs>`, `<criteria>`, `<output>`) so the graded answer cannot be mistaken for instructions.
+
+In TypeScript, `05-xml-tags` is a copy of `04-specific`. The first line and the guidelines stay the same; the four inputs move into a tag right after the first line, and two guidelines point to it by name:
+
+```
+Generate a one-day meal plan for an athlete that meets their dietary restrictions.
+
+<athlete_information>
+- Height: 180
+- Weight: 75
+- Goal: Build muscle mass and increase strength
+- Dietary restrictions: Vegetarian, no dairy
+</athlete_information>
+
+Guidelines:
+1. Include accurate daily calorie amount, based on the athlete information above
+...
+4. Use only foods that fit the dietary restrictions in the athlete information
+...
+```
+
+Run on the same 5 cases: **average score 7.50** (8, 7, 7.5, 7.5, 7.5), against 7.40 for being specific, total cost about $0.025.
+
+- As the lesson predicts, a short prompt gains little: 0.1 is within the grader's variance. The scores are more even, though (7 to 8, before 6.5 to 8.5).
+- No answer was cut off.
+- The "totals do not add up" weakness is gone from the reasoning; one grade even calls the macro calculations accurate.
+- The remaining weaknesses are the same as before: no hydration strategy, no workout timing, and plans that feel generic for the goal. Guideline 7 still forbids the extra notes the grader asks for.
