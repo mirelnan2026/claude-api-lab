@@ -8,7 +8,7 @@ Course module: Tool use with Claude.
 - [x] Tool functions
 - [x] Tool schemas
 - [x] Handling message blocks
-- [ ] Sending tool results
+- [x] Sending tool results
 - [ ] Multi-turn conversations with tools
 - [ ] Implementing multiple turns
 - [ ] Using multiple tools
@@ -176,3 +176,31 @@ Run with "What is the exact time, formatted as HH:MM:SS?" (id redacted), cost ab
 - There was no text block this time, only the `tool_use` block. The text block is optional, so code must not assume it is there.
 - The SDK adds a `caller` field to the block (`direct` means our code is the one that runs the tool).
 - Tools cost input tokens: this one short question cost about $0.001, more than both calls of `01-intro` together ($0.0007), because the tool definitions are added to the input.
+
+### Sending tool results
+
+After Claude asks for a tool, your code runs the function with the arguments from the `tool_use` block's `input`, and sends the result back in a `tool_result` block inside a user message:
+- `tool_use_id`: must match the `id` of the `tool_use` block it answers;
+- `content`: the tool output, as a string;
+- `is_error`: `true` if the function failed.
+
+Claude can ask for several tools in one reply ("What's 10 + 10 and what's 30 + 30?" gives two `tool_use` blocks). Each gets its own `tool_result` with the matching id, so the results can be matched even in a different order.
+
+The follow-up request sends the whole history (user question, assistant message with the `tool_use` block, user message with the `tool_result` block) and still includes `tools`, because Claude needs the schema to understand the tool blocks in the history. The final reply has `stop_reason: end_turn`.
+
+In TypeScript, `06-tool-results`:
+- `findToolUse` finds the block by `type === 'tool_use'`. The course reads `content[1]`, assuming a text block first, but in `05-message-blocks` there was no text block.
+- `runTool` casts `input` to `{ date_format?: string }` (the SDK types it `unknown`, the schema only describes it to Claude) and calls `getCurrentDatetime`. A thrown error is not rethrown: it goes back with `is_error: true` and the `describeError` message, so Claude can retry or explain.
+- The tool result is typed `Anthropic.ToolResultBlockParam`.
+
+Run, total cost about $0.002 for the two requests:
+
+```
+request 1: stop_reason tool_use
+tool: get_current_datetime({"date_format":"%H:%M:%S"}) -> "23:03:42"
+request 2: stop_reason end_turn
+
+The exact time is **23:03:42** (11:03:42 PM).
+```
+
+The time matched the system clock (`date` printed 23:03:43 a second later).
