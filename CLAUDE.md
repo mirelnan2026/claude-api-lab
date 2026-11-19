@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Study repo for the "Building with the Claude API" course on Claude Academy (academy.claude.com). Each lesson gets a small TypeScript exercise using `@anthropic-ai/sdk`. It is not an application: there is nothing to build or deploy, and there are no tests or linter.
 
-The repo follows the course modules, one folder per module: `1-api`, `2-prompt-evaluation`, `3-prompt-engineering`, `4-tool-use`, `5-rag`, `6-features`, `7-mcp`, `8-anthropic-apps`, `9-agents-and-workflows`. Modules 1 to 3 have code so far. Each module folder has a `NOTES.md` with the lesson checklist and notes. `README.md` has the module table.
+The repo follows the course modules, one folder per module: `1-api`, `2-prompt-evaluation`, `3-prompt-engineering`, `4-tool-use`, `5-rag`, `6-features`, `7-mcp`, `8-anthropic-apps`, `9-agents-and-workflows`. Modules 1 to 4 have code so far. Each module folder has a `NOTES.md` with the lesson checklist and notes. `README.md` has the module table.
 
 ## Commands
 
