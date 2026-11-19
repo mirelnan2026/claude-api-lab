@@ -7,7 +7,7 @@ Course module: Tool use with Claude.
 - [x] Project overview
 - [x] Tool functions
 - [x] Tool schemas
-- [ ] Handling message blocks
+- [x] Handling message blocks
 - [ ] Sending tool results
 - [ ] Multi-turn conversations with tools
 - [ ] Implementing multiple turns
@@ -134,3 +134,45 @@ The schema has to describe our function, not the course's. The course says "Uses
 ```
 
 No API call yet; the schema goes to Claude in the next lessons.
+
+### Handling message blocks
+
+To give Claude tools, add the `tools` parameter to the request: a list of tool schemas.
+
+When Claude decides to use a tool, the reply is a multi-block message. `content` can hold:
+- a text block: text for the user ("Let me find that information for you");
+- a `tool_use` block: instructions for your code, with `id` (links the call to its result), `name` (the tool to call) and `input` (the arguments as an object).
+
+`stop_reason` is `tool_use` instead of `end_turn`: Claude stopped to wait for data.
+
+The API stores no history, so the assistant message goes back into `messages` with its whole `content`, every block. Keeping only the text drops the `tool_use` block, and the next request has no call to attach the tool result to. Helpers like `addUserMessage` and `addAssistantMessage` need to accept a list of blocks, not only a string.
+
+The full flow: send the user message with the schema, receive text and `tool_use` blocks, run the function, send the result with the whole history, receive the final answer. This lesson covers the first two steps.
+
+In TypeScript, `05-message-blocks` calls `client.messages.create` directly with `tools: [getCurrentDatetimeSchema]`, because `chat` in `lib.ts` returns only the text. It prints `stop_reason`, each block through a `switch` on `block.type`, and the history after `messages.push({ role: 'assistant', content: message.content })`. The tool is not run yet.
+
+Run with "What is the exact time, formatted as HH:MM:SS?" (id redacted), cost about $0.001:
+
+```json
+[
+  { "role": "user", "content": "What is the exact time, formatted as HH:MM:SS?" },
+  {
+    "role": "assistant",
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "toolu_...",
+        "name": "get_current_datetime",
+        "input": { "date_format": "%H:%M:%S" },
+        "caller": { "type": "direct" }
+      }
+    ]
+  }
+]
+```
+
+- `stop_reason` was `tool_use`.
+- Claude turned "HH:MM:SS" into `%H:%M:%S` on its own, from the codes listed in the schema.
+- There was no text block this time, only the `tool_use` block. The text block is optional, so code must not assume it is there.
+- The SDK adds a `caller` field to the block (`direct` means our code is the one that runs the tool).
+- Tools cost input tokens: this one short question cost about $0.001, more than both calls of `01-intro` together ($0.0007), because the tool definitions are added to the input.
