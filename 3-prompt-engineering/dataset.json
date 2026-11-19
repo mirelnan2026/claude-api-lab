@@ -1,0 +1,32 @@
+[
+  {
+    "height": "180",
+    "weight": "75",
+    "goal": "Build muscle mass and increase strength",
+    "restrictions": "Vegetarian, no dairy"
+  },
+  {
+    "height": "165",
+    "weight": "58",
+    "goal": "Improve endurance for marathon training",
+    "restrictions": "Gluten-free, nut allergy"
+  },
+  {
+    "height": "188",
+    "weight": "92",
+    "goal": "Lose weight and improve cardiovascular fitness",
+    "restrictions": "Vegan, no soy products"
+  },
+  {
+    "height": "172",
+    "weight": "68",
+    "goal": "Increase flexibility and core strength for yoga",
+    "restrictions": "Lactose intolerant, no processed foods"
+  },
+  {
+    "height": "176",
+    "weight": "80",
+    "goal": "Prepare for powerlifting competition",
+    "restrictions": "Pescatarian, shellfish allergy"
+  }
+]
