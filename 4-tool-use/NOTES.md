@@ -9,7 +9,7 @@ Course module: Tool use with Claude.
 - [x] Tool schemas
 - [x] Handling message blocks
 - [x] Sending tool results
-- [ ] Multi-turn conversations with tools
+- [x] Multi-turn conversations with tools
 - [ ] Implementing multiple turns
 - [ ] Using multiple tools
 - [ ] Fine grained tool calling
@@ -204,3 +204,34 @@ The exact time is **23:03:42** (11:03:42 PM).
 ```
 
 The time matched the system clock (`date` printed 23:03:43 a second later).
+
+### Multi-turn conversations with tools
+
+One question can need several tools in sequence. For "What day is 103 days from today?" Claude first asks for `get_current_datetime`, and only after seeing the result asks for `add_duration_to_datetime`. Your code cannot know the number of turns in advance, so it runs a loop:
+
+```
+while true:
+    reply = chat(messages)
+    add the whole reply to the history
+    if the reply asks for no tool: done, it is the final answer
+    run the requested tools, add the tool_result blocks as a user message
+```
+
+Before the loop (next lesson), the helpers are refactored:
+- `add_user_message` / `add_assistant_message` accept a string, a list of blocks or a whole `Message` (its `.content` is used).
+- `chat` accepts `tools` and returns the whole message instead of only the text, so `tool_use` blocks and `stop_reason` are kept.
+- `text_from_message` joins the text blocks (in this repo: `extractText` in `lib.ts`).
+
+In TypeScript:
+- `lib.ts`: `ChatOptions` has `tools?: Anthropic.Tool[]`, passed to `client.messages.create`, and `ChatReply` has `message: Anthropic.Message` next to `text`, `stopReason` and `usage`. `text` stays so the earlier exercises run unchanged.
+- `07-multi-turn-tools` has `addUserMessage` and `addAssistantMessage` taking `string | Anthropic.ContentBlockParam[] | Anthropic.Message`; a small `toContent` returns the string or the list as is, or the `content` of a `Message`. It redoes the `06-tool-results` flow with `chat(messages, { maxTokens, tools })` and the helpers, still one tool and no loop.
+
+Run, total cost about $0.002, same shape as 06:
+
+```
+request 1: stop_reason tool_use
+tool: get_current_datetime({"date_format":"%H:%M:%S"}) -> "10:05:13"
+request 2: stop_reason end_turn
+
+The exact time is **10:05:13**.
+```

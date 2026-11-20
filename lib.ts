@@ -11,10 +11,13 @@ export type ChatOptions = {
   maxTokens: number;
   system?: string;
   stopSequences?: string[];
+  tools?: Anthropic.Tool[];
 };
 
+// text is enough for plain answers. message keeps every block (tool_use too) for the history.
 export type ChatReply = {
   text: string;
+  message: Anthropic.Message;
   stopReason: Anthropic.StopReason | null;
   usage: Anthropic.Usage;
 };
@@ -53,8 +56,9 @@ export async function chat(messages: Messages, options: ChatOptions): Promise<Ch
     messages,
     // undefined properties are dropped when the body is serialized, so no conditionals are needed.
     system: options.system,
+    tools: options.tools,
     stop_sequences: options.stopSequences,
   });
 
-  return { text: extractText(message), stopReason: message.stop_reason, usage: message.usage };
+  return { text: extractText(message), message, stopReason: message.stop_reason, usage: message.usage };
 }
