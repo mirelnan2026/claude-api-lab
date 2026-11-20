@@ -10,7 +10,7 @@ Course module: Tool use with Claude.
 - [x] Handling message blocks
 - [x] Sending tool results
 - [x] Multi-turn conversations with tools
-- [ ] Implementing multiple turns
+- [x] Implementing multiple turns
 - [ ] Using multiple tools
 - [ ] Fine grained tool calling
 - [ ] The text edit tool
@@ -235,3 +235,32 @@ request 2: stop_reason end_turn
 
 The exact time is **10:05:13**.
 ```
+
+### Implementing multiple turns
+
+`stop_reason` tells whether to keep going: `tool_use` means Claude waits for tool results; anything else means the reply is the final answer.
+
+The conversation loop: call Claude with the tools, add the whole reply to the history, stop if `stop_reason` is not `tool_use`, otherwise run the tools and add their results as a user message, then repeat.
+
+- One reply can hold several `tool_use` blocks ("10 + 10" and "30 + 30"). `run_tools` answers each one with a `tool_result` carrying its `tool_use_id`, and all results go back in a single user message.
+- Every `tool_use` must get a `tool_result`, even when the tool fails: then `content` is `"Error: ..."` and `is_error` is `true`.
+- The output is serialized with `json.dumps`, because a tool may return an object and `content` is a string.
+- `run_tool(name, input)` routes a call by tool name. A new tool is one more branch; the loop does not change.
+
+In TypeScript, `08-multiple-turns`:
+- `runTool(name, input)` is a `switch` on the name; an unknown name throws, and the error goes back to Claude like any tool error.
+- `runTools(message)` loops over every `tool_use` block (not only the first, as `findToolUse` did), with a `try/catch` per call, and serializes outputs with `JSON.stringify`.
+- `runConversation(messages)` is the loop, capped at `MAX_TURNS = 5` instead of the course's `while True`, so a loop that keeps asking for tools cannot spend the credit. It returns the final text, the number of turns and the cost.
+
+Run with "What is today's date, and what is the time in HH:MM?", total cost about $0.002:
+
+```
+turn 1: stop_reason tool_use
+  tool: get_current_datetime({"date_format":"%Y-%m-%d %H:%M"})
+     -> "2026-11-20 10:45"
+turn 2: stop_reason end_turn
+
+Today's date is **November 20, 2026** (2026-11-20), and the time is **10:45** (HH:MM format).
+```
+
+Claude did not make two calls: it combined both needs into one `date_format` (`%Y-%m-%d %H:%M`), which the schema's list of codes allows. The loop still handles several blocks per reply and several turns; the next lesson's second tool makes Claude use them.
