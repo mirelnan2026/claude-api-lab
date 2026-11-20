@@ -11,7 +11,7 @@ Course module: Tool use with Claude.
 - [x] Sending tool results
 - [x] Multi-turn conversations with tools
 - [x] Implementing multiple turns
-- [ ] Using multiple tools
+- [x] Using multiple tools
 - [ ] Fine grained tool calling
 - [ ] The text edit tool
 - [ ] The web search tool
@@ -264,3 +264,37 @@ Today's date is **November 20, 2026** (2026-11-20), and the time is **10:45** (H
 ```
 
 Claude did not make two calls: it combined both needs into one `date_format` (`%Y-%m-%d %H:%M`), which the schema's list of codes allows. The loop still handles several blocks per reply and several turns; the next lesson's second tool makes Claude use them.
+
+### Using multiple tools
+
+With the loop in place, a new tool takes four steps and nothing else changes:
+1. write the tool function;
+2. write its schema;
+3. add the schema to the `tools` list;
+4. add a case for it in `run_tool`.
+
+The reminder project gets its other two tools: `add_duration_to_datetime` (Claude is unreliable at date arithmetic) and `set_reminder` (the course version only prints the reminder). The test, "Set a reminder for my doctors appointment. Its 177 days after Jan 1st, 2050.", needs both in sequence, because the reminder date depends on the calculation.
+
+In TypeScript, `09-multiple-tools` is `08-multiple-turns` plus two tools (the course provides them in Python; here they are written by hand):
+- `addDurationToDatetime(datetime, duration, unit = 'days')` takes `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS` and returns `YYYY-MM-DDTHH:MM:SS`. Units: minutes, hours, days, weeks, months, years (an `enum` in the schema). The time has no time zone, so the arithmetic uses UTC methods and a daylight saving change cannot shift it. `addMonths` caps the day at the end of the target month, because `setUTCMonth` overflows (Jan 31 + 1 month would be Mar 3). It validates the format, real dates, whole durations and the unit, with messages Claude can act on.
+- `setReminder(content, timestamp)` validates both, prints the reminder and returns a confirmation string.
+- The schemas tell Claude when to use each tool, and that `set_reminder` does no date arithmetic.
+
+Run, total cost about $0.005:
+
+```
+turn 1: stop_reason tool_use
+  tool: add_duration_to_datetime({"datetime":"2050-01-01","duration":177,"unit":"days"})
+     -> "2050-06-27T00:00:00"
+turn 2: stop_reason tool_use
+  tool: set_reminder({"content":"Doctor's appointment","timestamp":"2050-06-27T00:00:00"})
+  >>> Setting the following reminder for 2050-06-27T00:00:00: Doctor's appointment
+     -> "Reminder set for 2050-06-27T00:00:00: Doctor's appointment"
+turn 3: stop_reason end_turn
+
+Perfect! I've set a reminder for your doctor's appointment on **June 27, 2050** at 00:00 (midnight).
+```
+
+- The date is right: January to May have 151 days, 177 - 151 = 26 more days, so June 27.
+- Claude did not call `get_current_datetime`: the start date was in the question, so the current time was not needed.
+- Three turns, because `set_reminder` needed the result of `add_duration_to_datetime`. The tools ran one after another, not in the same reply.
