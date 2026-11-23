@@ -12,7 +12,7 @@ Course module: Tool use with Claude.
 - [x] Multi-turn conversations with tools
 - [x] Implementing multiple turns
 - [x] Using multiple tools
-- [ ] Fine grained tool calling
+- [x] Fine grained tool calling
 - [ ] The text edit tool
 - [ ] The web search tool
 - [ ] Quiz
@@ -298,3 +298,40 @@ Perfect! I've set a reminder for your doctor's appointment on **June 27, 2050** 
 - The date is right: January to May have 151 days, 177 - 151 = 26 more days, so June 27.
 - Claude did not call `get_current_datetime`: the start date was in the question, so the current time was not needed.
 - Three turns, because `set_reminder` needed the result of `add_duration_to_datetime`. The tools ran one after another, not in the same reply.
+
+### Fine grained tool calling
+
+With streaming, the arguments of a tool call arrive in pieces, as `input_json_delta` events (`content_block_delta` with `partial_json`). In TypeScript the stream helper exposes them as `stream.on('inputJson', (partialJson, snapshot) => ...)`:
+- `partialJson` is the new piece of text;
+- `snapshot` is everything received so far, parsed leniently into an object even while the JSON is incomplete.
+
+By default the API buffers the chunks of each top-level key, validates the key-value pair against the schema, and only then sends them all at once. The stream looks like pauses followed by bursts.
+
+`eager_input_streaming: true` on the tool turns that off:
+- chunks are sent as soon as they are generated;
+- the JSON is no longer validated and may be invalid (for example `"word_count": undefined`), so parsing it needs a `try/catch`.
+
+It is worth it when the user should see progress, or processing should start early. For most apps the default is enough.
+
+In TypeScript, `10-fine-grained` streams a `save_article` call (`abstract` string and `meta` object) twice, once with the plain schema and once with `{ ...schema, eager_input_streaming: true }`. `tool_choice: { type: 'tool', name: 'save_article' }` forces the call, so every run streams arguments and no text. Empty `partialJson` strings (the first event of a tool call) are skipped. The raw text is collected and parsed with `JSON.parse` in a `try/catch`. The tool is never run.
+
+Run, total cost about $0.003 (times in ms since the request, chunk lengths shortened):
+
+```
+--- default (buffered and validated per top-level key)
+chunks (ms: length):
+  1567:7  1567:7  ... 70 chunks at 1567-1568 ...  1568:4  1971:7  ... 24 chunks at 1971 ...  1971:8
+
+--- eager_input_streaming: true
+chunks (ms: length):
+  516:30  532:4  554:20  580:22  602:9  623:5  650:19  ...  2019:2  2135:1
+
+variant   chunks   first chunk   total     valid JSON
+default   94       1567 ms       1972 ms   true
+eager     60       516 ms        2138 ms   true
+```
+
+- Default: nothing for 1.5 s, then the whole `abstract` within one millisecond, then nothing for 0.4 s, then the whole `meta` at once. Those are the two top-level keys, each sent after validation. The API also re-splits buffered values into 7-character chunks.
+- Eager: a chunk about every 25 ms from 0.5 s on, with lengths that follow the generation.
+- The first chunk came 1 s earlier with eager streaming. The total time was about the same (a previous run gave 2261 ms default and 1936 ms eager), because generating the tokens takes the same time either way.
+- The JSON was valid in both runs. Invalid JSON is possible with eager streaming, not guaranteed.
