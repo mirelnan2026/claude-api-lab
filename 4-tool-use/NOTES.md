@@ -14,8 +14,8 @@ Course module: Tool use with Claude.
 - [x] Using multiple tools
 - [x] Fine grained tool calling
 - [x] The text edit tool
-- [ ] The web search tool
-- [ ] Quiz
+- [x] The web search tool
+- [x] Quiz
 
 ## Notes
 
@@ -382,3 +382,67 @@ turn 5: stop_reason end_turn, 2814 input tokens
 - The first request already had 1279 input tokens for a one-line prompt: the stub expands into the full schema. Every turn sends it again, together with the growing history.
 - `main.ts` got `calculatePi()` with Machin's formula (pi/4 = 4·arctan(1/5) - arctan(1/239)) and was exported. Claude replaced `greeting()` instead of keeping it next to the new function.
 - `npx tsx 4-tool-use/11-text-editor/workspace/test.ts` passes all 4 tests: the result is 3.141592653589794, which rounds to 3.14159.
+
+### The web search tool
+
+Web search is a server tool: Anthropic runs the search inside the same request. There is no `tool_use` stop, no function to write and no `tool_result` to send. The request only adds a stub, and the organization must enable web search in the Console (Settings, Capabilities) first.
+
+```json
+{ "type": "web_search_20250305", "name": "web_search", "max_uses": 5, "allowed_domains": ["nih.gov"] }
+```
+
+- `max_uses` caps the searches per request. One search returns several results, but Claude may decide to search again.
+- `allowed_domains` restricts the results to given domains, for example `nih.gov` (PubMed) for evidence-based medical answers.
+
+The reply holds several block types:
+- `server_tool_use`: the search Claude ran, with `input.query`;
+- `web_search_tool_result`: `content` is a list of `web_search_result` blocks (`title`, `url`, `page_age`), or an error object;
+- `text`: the answer, split into several blocks, each with optional `citations`;
+- a citation of type `web_search_result_location`: `url`, `title` and `cited_text`, the exact source text behind a statement.
+
+They are meant for a UI: the sources as a list on top, the text as normal content, and the citations inline next to the statements they support.
+
+Cost: $10 per 1,000 searches, plus the results, which enter the context as input tokens. `usage.server_tool_use.web_search_requests` counts the searches.
+
+In TypeScript, `12-web-search`:
+- The stub is typed `Anthropic.WebSearchTool20250305`, with `max_uses: 2` and `allowed_domains: ['nih.gov']`. The single request goes through `client.messages.create`, because `chat()` only accepts custom tools.
+- `printBlocks(message)` prints each block's type and its main field.
+- `renderAnswer(message)` numbers the sources by url, prints them first, appends `[n]` after each cited text block, and then lists `[n] title — "cited_text"`.
+
+First run with "What are the most effective exercises for building leg strength, according to research?": no search at all. The reply was one `text` block answered from memory, with 0 citations, 2228 input tokens, `web_search_requests` 0, cost $0.004. Claude decides when to search, and "according to research" was not enough.
+
+Second run with "Search for research on the most effective exercises for building leg strength, and summarize what it found.", cost $0.012 in tokens + $0.01 for the search:
+
+```
+server_tool_use: web_search {"query":"most effective exercises building leg strength research"}
+web_search_tool_result: 9 results
+text: 0 citations, "Based on the research found, here are the most effective exe"
+text: 1 citations, "Squats are compound exercises that train primarily the muscl"
+...
+text: 2 citations, "POWER training is highly effective at improving muscular and"
+
+usage: 10030 in / 429 out, 1 searches
+```
+
+Rendered (shortened):
+
+```
+Sources:
+  [3] Weighted-squat exercise machine and belt (https://image-ppubs.uspto.gov/...)
+  [4] Leg press exercise machine (https://image-ppubs.uspto.gov/...)
+  [9] Web-Based Exercise and Nutrition Intervention ... - PubMed (https://pubmed.ncbi.nlm.nih.gov/39882993/)
+
+Bodybuilders consider squats the best leg training exercise, mainly because they have been shown to work. [3]
+
+Citations:
+  [3] Weighted-squat exercise machine and belt — "Bodybuilders consider squats the best leg training exercise, ..."
+```
+
+- One search with 9 results raised the input from about 2,200 to 10,030 tokens. The search results are most of the cost.
+- The answer came as 11 `text` blocks: the cited sentences are separate blocks, so each citation sits next to its own sentence.
+- `allowed_domains: ["nih.gov"]` was in the request body (checked by printing it before sending), but only 2 of the 9 results were on nih.gov. The others came from uspto.gov (patents), arxiv.org and clinicaltrials.gov, and one was unrelated (a paper on language models).
+- Every citation came from a patent or a trial protocol, not from a study about leg strength. The citations make the sources visible, and here they show the answer is weakly supported.
+
+### Quiz
+
+Done, 7 of 7 correct.

@@ -32,7 +32,7 @@ npm run typecheck                                   # type-check the whole repo
 | 1 | [`1-api`](1-api/NOTES.md) | Accessing Claude with the API | done |
 | 2 | [`2-prompt-evaluation`](2-prompt-evaluation/NOTES.md) | Prompt evaluation | done |
 | 3 | [`3-prompt-engineering`](3-prompt-engineering/NOTES.md) | Prompt engineering techniques | done |
-| 4 | [`4-tool-use`](4-tool-use/NOTES.md) | Tool use with Claude | in progress |
+| 4 | [`4-tool-use`](4-tool-use/NOTES.md) | Tool use with Claude | done |
 | 5 | [`5-rag`](5-rag/NOTES.md) | RAG and Agentic Search (optional) | todo |
 | 6 | [`6-features`](6-features/NOTES.md) | Features of Claude | todo |
 | 7 | [`7-mcp`](7-mcp/NOTES.md) | Model Context Protocol | todo |
