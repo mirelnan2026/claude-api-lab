@@ -13,7 +13,7 @@ Course module: Tool use with Claude.
 - [x] Implementing multiple turns
 - [x] Using multiple tools
 - [x] Fine grained tool calling
-- [ ] The text edit tool
+- [x] The text edit tool
 - [ ] The web search tool
 - [ ] Quiz
 
@@ -335,3 +335,50 @@ eager     60       516 ms        2138 ms   true
 - Eager: a chunk about every 25 ms from 0.5 s on, with lengths that follow the generation.
 - The first chunk came 1 s earlier with eager streaming. The total time was about the same (a previous run gave 2261 ms default and 1936 ms eager), because generating the tokens takes the same time either way.
 - The JSON was valid in both runs. Invalid JSON is possible with eager streaming, not guaranteed.
+
+### The text edit tool
+
+The text editor is a tool built into Claude, but only its schema is built in. The request sends a small stub, Claude expands it into the full schema, and our code still implements every command. The stub depends on the model (the current list is in the text editor tool docs):
+
+```json
+{ "type": "text_editor_20250728", "name": "str_replace_based_edit_tool" }
+```
+
+Claude 3 models use `text_editor_20250124` with the name `str_replace_editor`.
+
+The commands arrive in `tool_use.input.command`:
+
+| command | input | does |
+|---|---|---|
+| `view` | `path`, `view_range?` | shows a file with line numbers, or lists a directory |
+| `str_replace` | `path`, `old_str`, `new_str` | replaces text; `old_str` must appear exactly once |
+| `create` | `path`, `file_text` | creates a new file |
+| `insert` | `path`, `insert_line`, `insert_text` | inserts text after a line (0 = at the top) |
+
+Errors go back as a `tool_result` with `is_error: true`, as with custom tools. It is useful for apps that edit files programmatically, in effect a small AI code editor with full control over what Claude may touch.
+
+In TypeScript, `11-text-editor`:
+- The stub is typed `Anthropic.ToolTextEditor20250728`. It is not an `Anthropic.Tool`, so `chat()` in `lib.ts` does not accept it, and the loop calls `client.messages.create` directly.
+- `resetWorkspace()` recreates `workspace/` next to the script on every run, with a `main.ts` holding only `function greeting() {}`. The folder is gitignored and excluded from `npm run typecheck`, because its files are Claude's output.
+- `resolveInWorkspace(path)` maps `./main.ts`, `main.ts` and `/main.ts` to the workspace and refuses anything that resolves outside it. Our code writes whatever Claude asks for, so the path check is the safety boundary.
+- `runTextEditor(input)` is a `switch` on `command`, with one plain function per command over sync `fs` calls.
+- `MAX_TOKENS` is 1500, because Claude writes whole files inside the tool input.
+
+Run with "Open ./main.ts and write a function that calculates pi to the 5th digit. Then create ./test.ts to test your implementation.", total cost $0.018:
+
+```
+turn 1: stop_reason tool_use, 1279 input tokens
+  view .
+turn 2: stop_reason tool_use, 1411 input tokens
+  view ./main.ts
+turn 3: stop_reason tool_use, 1524 input tokens
+  str_replace ./main.ts
+turn 4: stop_reason tool_use, 2034 input tokens
+  create ./test.ts
+turn 5: stop_reason end_turn, 2814 input tokens
+```
+
+- Claude looked at the directory first, then the file, then edited it, then created the test: the order the lesson describes.
+- The first request already had 1279 input tokens for a one-line prompt: the stub expands into the full schema. Every turn sends it again, together with the growing history.
+- `main.ts` got `calculatePi()` with Machin's formula (pi/4 = 4·arctan(1/5) - arctan(1/239)) and was exported. Claude replaced `greeting()` instead of keeping it next to the new function.
+- `npx tsx 4-tool-use/11-text-editor/workspace/test.ts` passes all 4 tests: the result is 3.141592653589794, which rounds to 3.14159.

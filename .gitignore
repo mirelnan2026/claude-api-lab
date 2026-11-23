@@ -3,6 +3,8 @@ node_modules/
 .env.*
 !.env.example
 *.log
+# Files written by Claude in the text editor exercise, recreated on every run
+workspace/
 # Editors
 .idea/
 .vscode/*
