@@ -8,7 +8,7 @@ Course module: Features of Claude.
 - [x] PDF support
 - [x] Citations
 - [x] Prompt caching
-- [ ] Rules of prompt caching
+- [x] Rules of prompt caching
 - [ ] Prompt caching in action
 - [ ] Code execution and the Files API
 - [ ] Quiz
@@ -297,3 +297,53 @@ input 3361, cache write 0, cache read 0, output 68, 1.25s, cost $0.003701
 - The second request paid for all 3,361 input tokens again, and took as long as the first. These numbers are the baseline for "Prompt caching in action".
 
 Total cost of the run: about $0.007.
+
+### Rules of prompt caching
+
+Caching is not automatic: a cache breakpoint is added by hand on a block.
+- The work for everything before the breakpoint, the block itself included, is cached.
+- A follow-up request uses the cache only if the content up to and including the breakpoint is identical. A small change, such as adding the word "please", invalidates it and everything is processed again.
+- Content after the breakpoint is processed normally.
+
+The breakpoint needs the longhand form of a text block, because the shorthand string content has no place for it:
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "text", "text": "<long prompt>", "cache_control": { "type": "ephemeral" } }
+  ]
+}
+```
+
+- A breakpoint covers all earlier messages, user and assistant, so a breakpoint on the last message caches the whole conversation up to it.
+- Breakpoints also go on the system prompt, tool definitions, image blocks, and tool use and tool result blocks. The system prompt and the tools rarely change, so they are often where caching helps most.
+- The request is processed in the order tools, system, messages. A breakpoint on the last tool caches all the tools.
+- Up to 4 breakpoints per request, for example one after the tools and one partway through the conversation, so a change in one part does not drop the cache of the others.
+- Minimum length: on `claude-haiku-4-5` the cached content must be at least 4,096 tokens, counted over everything before the breakpoint, not per block. Shorter content is processed without caching and no error comes back: `cache_creation_input_tokens` and `cache_read_input_tokens` both stay 0.
+
+Prices on `claude-haiku-4-5` (not in the lesson): cache write $1.25 per 1M tokens (1.25x input), cache read $0.10 per 1M (0.1x input). `costUsd` in `lib.ts` counts only `input_tokens` and `output_tokens`, so the exercise computes the cost with the cache prices inline.
+
+In TypeScript, `06-cache-rules` checks each rule with two requests. The question is always a separate text block after the breakpoint, so it can change without breaking the cache. `BREAKPOINT` is `{ type: 'ephemeral' }`, set on the article text block and on the PDF document block.
+
+```
+=== 1. below the minimum (4,096 tokens on claude-haiku-4-5)
+text, first : input 3353, cache write 0, cache read 0, 1.14s, cost $0.003628
+text, second: input 3353, cache write 0, cache read 0, 1.29s, cost $0.003653
+
+=== 2. above the minimum, different questions after the breakpoint
+pdf, question A: input 17, cache write 9614, cache read 0, 1.88s, cost $0.012379
+pdf, question B: input 17, cache write 0, cache read 9614, 1.86s, cost $0.001298
+
+=== 3. one word changed before the breakpoint
+"Here is an article:"        : input 17, cache write 9618, cache read 0, 1.63s, cost $0.012384
+"Here is an article, please:": input 17, cache write 9620, cache read 0, 1.74s, cost $0.012362
+```
+
+- Below the minimum: the breakpoint was accepted, with no error, and nothing was cached.
+- With caching, `input_tokens` counts only the uncached part, here the 17 tokens of the question after the breakpoint. The cached tokens are reported separately.
+- The first PDF request cost a bit more than without caching (the write is 1.25x). The second cost about 10x less: $0.0013 instead of $0.0124, even though the question changed.
+- Adding one word before the breakpoint wrote the whole cache again.
+- The cache read was not faster here (1.86s vs 1.88s): with about 9,600 cached tokens and one run, the speed gain did not show.
+
+Total cost of the run: about $0.046.
