@@ -7,7 +7,7 @@ Course module: Features of Claude.
 - [x] Image support
 - [x] PDF support
 - [x] Citations
-- [ ] Prompt caching
+- [x] Prompt caching
 - [ ] Rules of prompt caching
 - [ ] Prompt caching in action
 - [ ] Code execution and the Files API
@@ -266,6 +266,34 @@ usage: 4923 in / 70 out, cost $0.005273
 - The PDF has 4 pages, but the citations say pages 4-5: `end_page_number` is exclusive, so the cited text is on page 4. The character range is also end-exclusive: `earthText.slice(9940, 10173)` returns exactly the `cited_text`.
 - The cited text is cut on sentence boundaries and keeps noise from the source, such as reference markers (`[42]`) and a heading ("After formation").
 - With citations, the PDF request cost 11,196 input tokens, about 1,600 more than the same PDF without citations in `03-pdf` (9,626): enabling citations adds input tokens.
-- The plain text source cost 4,923 input tokens, less than half the PDF: no page images. It gave a shorter answer with one citation.
+- The plain text source cost 4,923 input tokens, less than half the PDF: no page images. It gave a shorter answer with one citation. The same text without citations costs 3,361 input tokens (see `05-no-cache`), so citations added about 1,560 tokens here too.
 
 Total cost of the run: about $0.017.
+
+### Prompt caching
+
+Before generating any output, Claude does a lot of preprocessing on the input: it tokenizes the prompt, creates embeddings for each token, and adds context to each token from the surrounding text. Only then does it generate the answer. Without caching, all that work is thrown away after the response.
+
+That is wasteful when follow-up requests repeat the same content. For example: "summarize this long text", the summary, then "focus more on X". The long text is preprocessed again, although Claude processed it moments before.
+
+Prompt caching stores the preprocessing work instead of discarding it, like a lookup table: if the same content comes again, the stored work is reused. The first request writes to the cache, and the follow-up requests read from it.
+
+- Benefits: faster responses, and a lower price for the cached part of the request.
+- Cache duration: 5 minutes by default, and each reuse refreshes the timer at no extra cost. It can be extended to 1 hour, with a higher cache-write price.
+- It only helps when the same content is sent again, and it pays off most when that content appears very often.
+- Good fits: many questions about the same large document, or iterative editing where the base content stays the same.
+
+The lesson has no code: the syntax comes in the next lesson. In TypeScript, `05-no-cache` measures the baseline without caching. It sends `earth.txt` from `04-citations` twice, with a different question each time, and prints the cache fields of `usage` and the duration (`performance.now()`):
+
+```
+=== request 1: In two sentences, how did Earth's atmosphere and oceans form?
+input 3361, cache write 0, cache read 0, output 72, 1.28s, cost $0.003721
+
+=== request 2: In two sentences, what protects Earth's surface from solar wind?
+input 3361, cache write 0, cache read 0, output 68, 1.25s, cost $0.003701
+```
+
+- `cache_creation_input_tokens` and `cache_read_input_tokens` are always in `usage`, and stay 0 without caching.
+- The second request paid for all 3,361 input tokens again, and took as long as the first. These numbers are the baseline for "Prompt caching in action".
+
+Total cost of the run: about $0.007.
