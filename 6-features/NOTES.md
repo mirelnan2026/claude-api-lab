@@ -5,7 +5,7 @@ Course module: Features of Claude.
 ## Features of Claude
 - [x] Extended thinking
 - [x] Image support
-- [ ] PDF support
+- [x] PDF support
 - [ ] Citations
 - [ ] Prompt caching
 - [ ] Rules of prompt caching
@@ -152,3 +152,54 @@ usage: 1999 in / 317 out, cost $0.003584
 - The detailed prompt cost about 440 more input tokens, small next to the 1530 tokens of the image.
 
 Total cost of the run: about $0.006.
+
+### PDF support
+
+Claude reads and analyzes PDF files directly. The code is almost the same as for images:
+- the block `type` is `"document"` instead of `"image"`;
+- `media_type` is `"application/pdf"` instead of `"image/png"`;
+- the file is a `.pdf`, and the variable is named `file_bytes` instead of `image_bytes` for clarity.
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "document", "source": { "type": "base64", "media_type": "application/pdf", "data": "<base64>" } },
+    { "type": "text", "text": "Summarize the document in one sentence" }
+  ]
+}
+```
+
+Claude understands more than the text of a PDF: embedded images and charts, tables and the relations between their data, and the structure and formatting of the document. One request can summarize, analyze data or extract specific content.
+
+In TypeScript, `03-pdf` uses `earth.pdf` from the course download (`earth.zip`): four pages of the Wikipedia article "Earth" (CC BY-SA 4.0, see `earth-credit.txt`).
+- `documentBlock(fileName)` reads the file relative to the script, encodes it as base64 and returns a `document` block.
+- `ask(prompt)` sends the document block and a text block through `chat()`, like `02-images`.
+- The first request asks for a one-sentence summary. The second asks for a description of the photo on the first page and the values from the infobox.
+
+Summary:
+
+```
+Earth is the third planet from the Sun and the only known astronomical object to harbor life, distinguished by its global ocean covering 70.8% of its surface and a dynamic atmosphere that sustains diverse environmental conditions.
+
+usage: 9626 in / 49 out, cost $0.009871
+```
+
+Photo and infobox (shortened):
+
+```
+The photograph, titled "The Blue Marble" and taken during the Apollo 17 mission in December 1972, shows Earth from space as a spherical planet. The image displays the planet's distinctive blue oceans, white cloud formations, brown and tan continental landmasses, and swirling weather systems against the black backdrop of space.
+
+- Aphelion: 152 097 597 km
+- Perihelion: 147 098 450 km
+...
+- Atmospheric composition: 78.08% nitrogen, 20.95% oxygen, ≤1% water vapor, 0.9340% argon, 0.0415% carbon dioxide
+
+usage: 9659 in / 420 out, cost $0.011759
+```
+
+- Four pages cost about 9,600 input tokens, so about 2,400 per page: each page is sent as its extracted text and as an image of the page. A PDF costs far more than its text alone.
+- The title, mission and date of the photo come from its caption in the text ("The Blue Marble, Apollo 17, December 1972"). The oceans, clouds and landmasses come from the image itself.
+- The infobox values came out as a clean list, with their units, so the table structure was understood.
+
+Total cost of the run: about $0.022.
