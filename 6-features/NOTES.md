@@ -11,7 +11,7 @@ Course module: Features of Claude.
 - [x] Rules of prompt caching
 - [x] Prompt caching in action
 - [x] Code execution and the Files API
-- [ ] Quiz
+- [x] Quiz
 
 ## Notes
 
@@ -458,3 +458,7 @@ SUBSCRIPTION TIER (Statistically Significant, p=0.009)
 - Not every label is right: the genre effect is called "Marginally Significant" with p=0.118, which is not significant at the usual 0.05 level. Generated analysis still needs a review.
 
 Total cost of the two complete runs: about $0.085, plus the third run, not measured.
+
+### Quiz
+
+Done, 7 of 7 correct.

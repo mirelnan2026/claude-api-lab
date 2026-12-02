@@ -34,7 +34,7 @@ npm run typecheck                                   # type-check the whole repo
 | 3 | [`3-prompt-engineering`](3-prompt-engineering/NOTES.md) | Prompt engineering techniques | done |
 | 4 | [`4-tool-use`](4-tool-use/NOTES.md) | Tool use with Claude | done |
 | 5 | [`5-rag`](5-rag/NOTES.md) | RAG and Agentic Search (optional) | todo |
-| 6 | [`6-features`](6-features/NOTES.md) | Features of Claude | todo |
+| 6 | [`6-features`](6-features/NOTES.md) | Features of Claude | done |
 | 7 | [`7-mcp`](7-mcp/NOTES.md) | Model Context Protocol | todo |
 | 8 | [`8-anthropic-apps`](8-anthropic-apps/NOTES.md) | Anthropic apps (Claude Code and computer use) | todo |
 | 9 | [`9-agents-and-workflows`](9-agents-and-workflows/NOTES.md) | Agents and workflows (optional) | todo |
