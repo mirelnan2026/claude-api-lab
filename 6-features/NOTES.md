@@ -4,7 +4,7 @@ Course module: Features of Claude.
 
 ## Features of Claude
 - [x] Extended thinking
-- [ ] Image support
+- [x] Image support
 - [ ] PDF support
 - [ ] Citations
 - [ ] Prompt caching
@@ -81,3 +81,74 @@ usage: 93 in / 232 out, cost $0.001253
 - The text answer did not mention the redaction: only the block type shows it.
 
 Total cost of the run: about $0.005.
+
+### Image support
+
+Claude can analyze images sent in a user message: describe them, compare several images, count objects, or run a more complex visual analysis.
+
+Limits:
+- up to 600 images across all messages in one request (100 for models with a 200k-token context window, such as `claude-haiku-4-5`);
+- at most 10 MB per image, measured after base64 encoding;
+- at most 8000 px wide or high for a single image, 2000 px when several images are sent;
+- an image is sent as base64 or as a URL;
+- an image costs input tokens by its size: `tokens = ⌈width / 28⌉ × ⌈height / 28⌉`.
+
+The user message content becomes a list with an image block and a text block. The rest of the conversation does not change: Claude answers with a text block.
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "image", "source": { "type": "base64", "media_type": "image/png", "data": "<base64>" } },
+    { "type": "text", "text": "What do you see in this image?" }
+  ]
+}
+```
+
+The prompting techniques for text apply to images. A simple prompt often gives a poor result: asked "How many marbles are in this image?", Claude counted 13 marbles where there were 12. Accuracy improves with:
+- detailed guidelines and analysis steps, for example: number each marble, then verify by counting row by row;
+- one-shot or multi-shot examples: an image with a known answer, then the image to analyze;
+- breaking a complex task into smaller steps.
+
+Real-world example from the lesson: fire risk assessment for home insurance from satellite images, instead of sending an inspector to every property. The prompt has five steps: identify the residence, analyze the tree overhang, assess the fire risk, check the defensible space, and give a rating from 1 to 4 with explicit criteria for each level. It asks for one sentence per step and the rating at the end.
+
+In TypeScript, `02-images` uses the course images (`images.zip`, unzipped into `02-images/images`). The archive has only the satellite images `prop1.png` to `prop7.png`, no marbles image, so the simple vs detailed comparison runs on the fire risk task instead.
+- `imageBlock(fileName)` reads the file relative to the script (`new URL('./images/...', import.meta.url)`), encodes it as base64 and picks `media_type` from the extension.
+- `ask(prompt)` sends the image block and a text block through `chat()`, which already accepts a list of blocks as content.
+- The same image, `prop7.png` (934 x 1256 px, a house surrounded by dense trees), is sent with a simple prompt and with the five-step prompt from the lesson.
+
+Token check: `⌈934 / 28⌉ × ⌈1256 / 28⌉ = 34 × 45 = 1530` tokens for the image. The simple prompt request used 1563 input tokens, so the image is almost all of it and the formula matches.
+
+Simple prompt, "Provide a fire risk score from 1 to 4 for the property in this satellite image.":
+
+```
+# Fire Risk Score: **2 (Low-Moderate)**
+
+**Positive Factors (Lower Risk):**
+- Dense tree coverage surrounding the property provides natural firebreak
+- Adequate distance from the structure to surrounding vegetation
+...
+
+usage: 1563 in / 197 out, cost $0.002548
+```
+
+Five-step prompt from the lesson:
+
+```
+**2. Tree Overhang Analysis:**
+Approximately 60-75% of the residence's roof is covered or directly threatened by overhanging tree canopy, ...
+
+**4. Defensible Space Identification:**
+The home lacks meaningful defensible space, with dense forest vegetation forming a continuous fuel path ...
+
+**5. Fire Risk Rating:**
+**Rating: 4 (Severe Risk)** — The property exhibits extensive roof overhang (60-75%), ...
+
+usage: 1999 in / 317 out, cost $0.003584
+```
+
+- The simple prompt rated the property 2 and called the dense trees around the house a "natural firebreak", which is the opposite of the real risk.
+- The five-step prompt rated it 4, which matches what the image shows (trees over much of the roof, dense canopy on every side), with a reason for each step tied to the criteria in the prompt.
+- The detailed prompt cost about 440 more input tokens, small next to the 1530 tokens of the image.
+
+Total cost of the run: about $0.006.
