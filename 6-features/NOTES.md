@@ -9,7 +9,7 @@ Course module: Features of Claude.
 - [x] Citations
 - [x] Prompt caching
 - [x] Rules of prompt caching
-- [ ] Prompt caching in action
+- [x] Prompt caching in action
 - [ ] Code execution and the Files API
 - [ ] Quiz
 
@@ -347,3 +347,45 @@ pdf, question B: input 17, cache write 0, cache read 9614, 1.86s, cost $0.001298
 - The cache read was not faster here (1.86s vs 1.88s): with about 9,600 cached tokens and one run, the speed gain did not show.
 
 Total cost of the run: about $0.046.
+
+### Prompt caching in action
+
+Caching pays off for content sent again and again: large system prompts (for example a 6K-token coding assistant prompt), complex tool schemas, and repeated message content. In many applications this happens very often.
+
+Tool schemas are cached with `cache_control` on the last tool. The lesson copies the list and the last tool before adding the field, so the original definitions stay untouched and a later reordering cannot leave a breakpoint in the middle of the list.
+
+The system prompt is cached by turning it from a string into a text block:
+
+```json
+"system": [{ "type": "text", "text": "<system prompt>", "cache_control": { "type": "ephemeral" } }]
+```
+
+In `usage`: the first request shows the tokens written in `cache_creation_input_tokens`, the follow-up requests show the same number in `cache_read_input_tokens`, and changed content shows new cache creation tokens. One changed character in the tools or the system prompt invalidates the cache for that part.
+
+The order is tools, system, messages. With a breakpoint on each, changing only the system prompt gives a partial read (the tools) and a write (the new system prompt), but only if the tools alone reach the minimum length: a breakpoint whose content is under the minimum writes nothing. So only the parts that changed are processed again.
+
+It works best with stable tool schemas and system prompts, and with applications that send many requests with similar context often enough for the 5-minute cache (refreshed on each use, 1 hour optional).
+
+In TypeScript, `07-cache-in-action` is a small assistant for the Earth article:
+- three tools (`convert_units`, `get_planet_fact`, `find_in_article`), only schemas, never executed;
+- `toolsWithCache(TOOLS)` copies the list and the last tool and adds the breakpoint to the copy;
+- the system prompt is the instructions, a list of answering rules and `earth.txt`, sent as a text block with a breakpoint;
+- `client.messages.create` is called directly, because `chat()` takes the system prompt as a string;
+- the cost uses the cache prices, like `06-cache-rules`.
+
+First run, with two tools and a system prompt of only the instructions and the article: no caching at all, `input 4234, cache write 0, cache read 0` on every request. `countTokens` showed why: the system prompt alone is 3,360 tokens, and any tool adds about 530 tokens of tool-use instructions that the API inserts itself. Those count in `input_tokens` but, judging by this run, not toward the 4,096-token minimum, so the cached content (about 3,700 tokens) was under it. Adding the answering rules and a third tool fixed it:
+
+```
+=== 1. same tools and system, different questions
+question 1: end_turn, input 333, cache write 4312, cache read 0, cost $0.005978
+question 2: end_turn, input 333, cache write 0, cache read 4312, cost $0.000904
+
+=== 2. one character changed in the system prompt
+question 2: end_turn, input 333, cache write 4312, cache read 0, cost $0.005863
+```
+
+- The second question read all 4,312 tokens from the cache and cost about 6.5x less.
+- "sentence." changed to "sentence!" in the system prompt wrote all 4,312 tokens again, the tools included: the tools alone are far under 4,096 tokens, so their breakpoint caches nothing on its own and there is no partial read.
+- 333 tokens stayed uncached on every request: the question and most of the tool-use instructions that the API adds, which are not part of the cached prefix.
+
+Total cost of the runs: about $0.03.
