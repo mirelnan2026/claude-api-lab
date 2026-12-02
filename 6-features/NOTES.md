@@ -10,7 +10,7 @@ Course module: Features of Claude.
 - [x] Prompt caching
 - [x] Rules of prompt caching
 - [x] Prompt caching in action
-- [ ] Code execution and the Files API
+- [x] Code execution and the Files API
 - [ ] Quiz
 
 ## Notes
@@ -389,3 +389,72 @@ question 2: end_turn, input 333, cache write 4312, cache read 0, cost $0.005863
 - 333 tokens stayed uncached on every request: the question and most of the tool-use instructions that the API adds, which are not part of the cached prefix.
 
 Total cost of the runs: about $0.03.
+
+### Code execution and the Files API
+
+The Files API uploads a file (image, PDF, text, CSV...) once, in a separate call, and returns metadata with a unique file id. Messages then reference the id instead of carrying the base64 data. It helps when the same file is used many times, or when it is large.
+
+Code execution is a server tool: the request only declares a predefined schema, with no implementation, and Claude may run Python in an isolated Docker container.
+
+```json
+{ "type": "code_execution_20250825", "name": "code_execution" }
+```
+
+- The container has no network access, so it cannot call external APIs.
+- Claude can run code several times in one response, and reads the results to build the final answer.
+
+Together: since the container has no network, the Files API is how data gets in and out. The CSV is uploaded, a `container_upload` block with its file id goes into the user message next to the request, Claude writes and runs code on the file, and the files it saves (plots, reports) are downloaded through the Files API.
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "text", "text": "Run a detailed analysis to determine major drivers of churn. ..." },
+    { "type": "container_upload", "file_id": "<file id>" }
+  ]
+}
+```
+
+The reply holds `text` blocks (the analysis), `server_tool_use` blocks (the code Claude decided to run) and code execution result blocks (the output). Files saved by the code appear as `bash_code_execution_output` blocks with a `file_id`, which is then downloaded. Other uses: image processing, document parsing and transformation, math and modeling, report generation.
+
+In TypeScript, `08-code-execution` uses `streaming.csv` from the course download (`streaming.zip`): 500 users, with subscription tier, viewing habits, customer service interactions, monthly cost and `Churned`.
+- `client.files.upload({ file: await toFile(csv, 'streaming.csv', { type: 'text/csv' }) })` uploads the file; the Files API is not a beta in SDK 1.8.0.
+- `client.messages.create` sends the lesson prompt with the `container_upload` block and the `code_execution_20250825` tool (`chat()` only accepts custom tools).
+- `printBlocks(message)` prints each block: `server_tool_use` with its `name` and input, `bash_code_execution_tool_result` with the return code, stdout and stderr.
+- `outputFileIds(message)` collects the `file_id` of the `bash_code_execution_output` blocks, and `download(fileId)` reads the name with `client.files.retrieveMetadata` and writes the file into `output/` with `client.files.download`.
+
+The server tool is split into two names in `server_tool_use`: `bash_code_execution` runs a shell command (`cd $INPUT_DIR && ls -lah && head -20 streaming.csv`, `cd /tmp && python churn_analysis.py`) and `text_editor_code_execution` views or creates files (`create /tmp/churn_analysis.py` with the whole script). The uploaded file is in the directory `$INPUT_DIR`.
+
+Two complete runs, neither produced a plot:
+
+```
+run 1: stop_reason tool_use,   20242 in / 3036 out, cost $0.035422, output files: 0
+run 2: stop_reason max_tokens, 19769 in / 6092 out, cost $0.050229, output files: 0
+```
+
+- Run 1: Claude wrote a script that read `/root/input/streaming.csv`, a path that does not exist, and got a traceback. After "Let me fix the path:" the reply stopped with `stop_reason: tool_use` on a plain `tool_use` block, which the first version of `printBlocks` did not print in full. The `default` case now prints the JSON of any other block.
+- Run 2: the analysis script ran with return code 0 and printed the dataset overview. The reply then stopped at `max_tokens` while Claude was creating `/tmp/create_visualizations.py`, before any plot was saved.
+- `output_tokens` was 6,092 with `max_tokens` 4,000: across the server-side code runs, the reply produced more output than the limit of a single generation.
+- With the broad lesson prompt ("detailed analysis", "detailed plot"), Haiku writes long scripts, and every result goes back as input: about 20,000 input tokens per run. A narrower prompt (one or two specific breakdowns, one chart, short code) would be the cheaper way to get the plot.
+- A third run with `max_tokens` 16,000 was stopped locally right after the upload, but the model request had already been sent: the server finished it anyway. `client.files.list()` later showed three files it generated, `churn_analysis.png`, `risk_segmentation.png` and `churn_summary_report.png`, and a `churn_analysis_detailed_report.txt`, each stored twice. Its usage never reached the script, so its cost is unknown. Stopping the client does not stop the work already sent.
+- Uploaded and generated files stay in the Files API storage until deleted. One copy of each generated file was downloaded into `output/` with `client.files.download(id)`, then all the files, the three uploaded copies of `streaming.csv` included, were removed with `client.files.delete(id)`. Downloading and deleting make no model call.
+
+The third run's report (`output/churn_analysis_detailed_report.txt`) matches the result shown in the lesson: 500 users, 193 churned (38.6%), and customer service interactions as the top driver.
+
+```
+DRIVER #1: CUSTOMER SERVICE INTERACTIONS (YEAR)
+  Correlation Coefficient: 0.279
+  Insight: Churned customers contact support 27.7% more frequently
+
+DRIVER #2: TOTAL VIEWING HOURS (LAST MONTH)
+  Correlation Coefficient: -0.246
+  Insight: Churned customers watch 20% fewer hours
+
+SUBSCRIPTION TIER (Statistically Significant, p=0.009)
+  Premium 24.1% churn, Standard 39.5%, Basic 43.5%
+```
+
+- The other drivers are lower engagement (binge sessions, unique titles, session length) and the subscription tier.
+- Not every label is right: the genre effect is called "Marginally Significant" with p=0.118, which is not significant at the usual 0.05 level. Generated analysis still needs a review.
+
+Total cost of the two complete runs: about $0.085, plus the third run, not measured.
