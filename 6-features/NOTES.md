@@ -6,7 +6,7 @@ Course module: Features of Claude.
 - [x] Extended thinking
 - [x] Image support
 - [x] PDF support
-- [ ] Citations
+- [x] Citations
 - [ ] Prompt caching
 - [ ] Rules of prompt caching
 - [ ] Prompt caching in action
@@ -203,3 +203,69 @@ usage: 9659 in / 420 out, cost $0.011759
 - The infobox values came out as a clean list, with their units, so the table structure was understood.
 
 Total cost of the run: about $0.022.
+
+### Citations
+
+When Claude answers from a document, users may assume the answer comes from its training data, and they have no way to check it. Citations show exactly which part of the source supports each statement, so there is a clear trail from the answer back to the document.
+
+Citations are enabled on the document block with two fields:
+
+```json
+{
+  "type": "document",
+  "source": { "type": "base64", "media_type": "application/pdf", "data": "<base64>" },
+  "title": "earth.pdf",
+  "citations": { "enabled": true }
+}
+```
+
+- `title` gives the document a readable name.
+- `citations: { "enabled": true }` makes Claude track where it finds each piece of information.
+
+The answer then comes back split into several `text` blocks. The blocks based on the document have a `citations` list, and each citation has:
+- `cited_text`: the exact source text behind the statement;
+- `document_index`: which document is cited, useful when several are sent;
+- `document_title`: the title given to the document;
+- `start_page_number` and `end_page_number`: where the cited text starts and ends.
+
+The point is the UI: numbered markers after the statements, and on hover the cited text and its location. Users see that the answer is grounded in the source, can verify it, and can read the context around it.
+
+Citations also work with plain text: `source: { "type": "text", "media_type": "text/plain", "data": articleText }`. A citation then has `start_char_index` and `end_char_index` instead of page numbers.
+
+Use them when users need to verify information, when the documents are authoritative and users should be able to refer to them, when transparency about sources is critical, or when users may want to explore the context around a fact.
+
+In TypeScript, `04-citations` asks "How did Earth's atmosphere and oceans form?" twice:
+- `pdfDocument()` sends `../03-pdf/earth.pdf` with `title: 'earth.pdf'`; the citations are `page_location`.
+- `textDocument()` sends `earth.txt`, extracted once from the same PDF with `pdftotext` (same CC BY-SA 4.0 credit, see `../03-pdf/earth-credit.txt`); the citations are `char_location`.
+- `renderAnswer(message)` joins the text blocks, adds `[n]` after each cited block, then lists `[n] location: "cited_text"`, the same idea as `renderAnswer` in `4-tool-use/12-web-search`.
+
+PDF source, 3 text blocks:
+
+```
+Earth's atmosphere and oceans were formed by volcanic activity and outgassing. Water vapor from these sources condensed into the oceans, augmented by water and ice from asteroids, protoplanets, and comets. [1] In this model, atmospheric greenhouse gases kept the oceans from freezing when the newly forming Sun had only 70% of its current luminosity. [2]
+
+Citations:
+[1] earth.pdf pages 4-5: "[42] Earth's atmosphere and oceans were formed by volcanic activity and outgassing. [43] Water vapor from these sources condensed into the oceans, augmented by water and ice from asteroids, protoplanets, and comets."
+[2] earth.pdf pages 4-5: "[45] In this model, atmospheric greenhouse gases kept the oceans from freezing when the newly forming Sun had only 70% of its current luminosity."
+
+usage: 11196 in / 116 out, cost $0.011776
+```
+
+Plain text source, 1 text block:
+
+```
+Earth's atmosphere and oceans were formed by volcanic activity and outgassing. Water vapor from these sources condensed into the oceans, augmented by water and ice from asteroids, protoplanets, and comets. [1]
+
+Citations:
+[1] earth_article chars 9940-10173: "[38] A After formation Earth's atmosphere and oceans were formed by volcanic activity and outgassing.[43] Water vapor from these sources condensed into the oceans, augmented by water and ice from asteroids, protoplanets, and comets."
+
+usage: 4923 in / 70 out, cost $0.005273
+```
+
+- The answer stayed close to the source: the text blocks almost repeat the cited sentences.
+- The PDF has 4 pages, but the citations say pages 4-5: `end_page_number` is exclusive, so the cited text is on page 4. The character range is also end-exclusive: `earthText.slice(9940, 10173)` returns exactly the `cited_text`.
+- The cited text is cut on sentence boundaries and keeps noise from the source, such as reference markers (`[42]`) and a heading ("After formation").
+- With citations, the PDF request cost 11,196 input tokens, about 1,600 more than the same PDF without citations in `03-pdf` (9,626): enabling citations adds input tokens.
+- The plain text source cost 4,923 input tokens, less than half the PDF: no page images. It gave a shorter answer with one citation.
+
+Total cost of the run: about $0.017.
