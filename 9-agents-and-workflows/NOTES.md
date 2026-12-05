@@ -9,7 +9,7 @@ Course module: Agents and workflows (optional).
 - [x] Routing workflows
 - [x] Agents and tools
 - [x] Environment inspection
-- [ ] Workflows vs agents
+- [x] Workflows vs agents
 - [ ] Quiz
 
 ## Notes
@@ -171,3 +171,33 @@ No final answer after 5 turns
 ```
 
 In `05-agents-tools` the agent set the reminder on a Friday and called it Wednesday. Here it saw the weekday in each result and did not accept a wrong date: inspection turned a silent error into a correction. It reached a Wednesday by trial, though, with one call repeated as is, and the five turns ran out before `set_reminder`. Inspection costs turns, so the turn limit has to leave room for the checks.
+
+### Workflows vs agents
+
+- **Workflows:** a predefined series of calls to Claude for a known problem, used when the steps can be pictured ahead of time. Benefits: Claude focuses on one sub-task at a time and is more accurate; each step is known, so the flow is far easier to evaluate and test; execution is predictable and reliable. Downsides: dedicated to specific kinds of tasks; a more constrained UX, since the inputs must be known; more design work up front.
+- **Agents:** basic tools and a plan Claude makes itself, used when the tasks are not known in advance. Benefits: a flexible UX; tools combined in unexpected ways; new situations handled; Claude can ask the user for more input. Downsides: a lower task completion rate; harder to instrument, test and evaluate, since the steps are not known; less predictable behavior.
+
+The engineer's goal is to solve the problem reliably; users want a product that works, not an agent. Use workflows wherever possible and agents only when they are truly needed.
+
+Exercise `07-workflow-vs-agent`: the reminder task of `05-agents-tools` and `06-environment-inspection` as a workflow. One call with prefill + stop sequence extracts `{ "content", "weekday" }` (`MAX_TOKENS = 60`), the code checks the weekday, `nextWeekday()` finds the first such day after today without an LLM, and `setReminder()` prints the reminder.
+
+Run result (3 calls, $0.000633), on Saturday 2026-12-05:
+
+```
+Set a reminder to go to the gym next Wednesday.
+  >>> Setting the following reminder for 2026-12-09 (Wednesday): Go to the gym
+Remind me to call mom on Monday.
+  >>> Setting the following reminder for 2026-12-07 (Monday): call mom
+Dentist appointment on Friday, please remind me.
+  >>> Setting the following reminder for 2026-12-11 (Friday): Dentist appointment
+```
+
+The same gym reminder in the three exercises:
+
+| Exercise | Requests | Cost | Result |
+|---|---|---|---|
+| `05-agents-tools` (agent) | 4 | $0.007456 | 2026-12-11, a Friday, called Wednesday |
+| `06-environment-inspection` (agent with inspection) | 5 | about $0.008-0.009 | stopped at the turn limit, no reminder |
+| `07-workflow-vs-agent` (workflow) | 1 | about $0.0002 | 2026-12-09, a Wednesday |
+
+The workflow can only handle "a reminder on a weekday"; the agent could also answer "in 11 days" or ask about a warranty. For the one task this app has, the workflow is right on every request, at a fraction of the requests and the cost.
