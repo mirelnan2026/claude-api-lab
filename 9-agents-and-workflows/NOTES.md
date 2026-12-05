@@ -4,7 +4,7 @@ Course module: Agents and workflows (optional).
 
 ## Agents and workflows
 - [x] Agents and workflows
-- [ ] Parallelization workflows
+- [x] Parallelization workflows
 - [ ] Chaining workflows
 - [ ] Routing workflows
 - [ ] Agents and tools
@@ -37,3 +37,30 @@ iteration 2: "Stay hydrated all day, ice cold guaranteed."
 ```
 
 The first tagline was already within the criteria: 8 words, a benefit, no exclamation mark. The grader still rejected it and asked to remove the em dash, which no criterion mentions. A model grader can be stricter or less consistent than its criteria. Checks that code can do, such as counting words or looking for `!`, are more reliable as code checks, as in the code grading lesson of module 2.
+
+### Parallelization workflows
+
+One request that has to weigh every option at once does a lot of work in one go. Without criteria the answer is unreliable, and with the criteria of every option in one large prompt Claude has to balance all of them together.
+
+The parallelization pattern:
+
+1. **Split** the task into sub-tasks, for example one request per material, each with only that material's criteria.
+2. **Run** the sub-tasks in parallel.
+3. **Aggregate** the results in a final request that compares them and decides.
+
+The sub-tasks do not have to be identical: each can have its own prompt, tools or criteria. Benefits: each request focuses on one aspect; each prompt can be tested and improved alone; a new option is one more request, with no change to the others; results are more consistent. Use it when a decision splits into evaluations that do not depend on each other.
+
+Exercise `02-parallelization`: a text description of a part (an outdoor pump bracket, 5 kg load, must survive drops, 10,000 parts) instead of the lesson's image, to save about 1,500 input tokens per request. Three requests, for metal, polymer and ceramic, start together with `Promise.all`; then `recommend()` compares the three analyses. `MAX_TOKENS = 150`.
+
+Run result (4 calls, $0.001807):
+
+```
+[metal, 1.46 s]   Score: 8/10. ... strength/stiffness for the 5 kg load and drop impact, ... coatings ...
+[polymer, 1.52 s] Score: 4/10. ... most polymers will creep excessively under a constant 5 kg load ...
+[ceramic, 1.11 s] Score: 3/10. Ceramic's brittleness makes it unsuitable for a part that must survive drops ...
+parallel step: 1.54 s wall time
+
+recommendation: ... metal is the clear choice ...
+```
+
+The three requests took 4.09 s together but 1.54 s of wall time, about the slowest one. Each analysis stayed on its own criteria: the ceramic one is decided by brittleness, the polymer one by creep.
