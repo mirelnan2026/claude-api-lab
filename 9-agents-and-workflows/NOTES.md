@@ -7,7 +7,7 @@ Course module: Agents and workflows (optional).
 - [x] Parallelization workflows
 - [x] Chaining workflows
 - [x] Routing workflows
-- [ ] Agents and tools
+- [x] Agents and tools
 - [ ] Environment inspection
 - [ ] Workflows vs agents
 - [ ] Quiz
@@ -111,3 +111,38 @@ A surfer paddles out into crystalline blue water as golden sunlight sparkles acr
 ```
 
 Each topic got the expected category, and each template shaped the script: an analogy, an example and a closing question for the educational one, camera shots and visual detail for the entertainment one. An earlier run with "Reply with the script only." in the templates got markdown headings and scene labels, and both scripts were cut off at 150 tokens. The templates now ask for plain text with no headings, scene labels or markdown, and `writeScript()` throws when `stop_reason` is `max_tokens`.
+
+### Agents and tools
+
+Workflows fit tasks whose steps are known. An agent gets a goal and a set of tools and works out how to combine the tools itself. One agent can then handle many different tasks, at a cost in reliability and money.
+
+The power comes from combining simple tools. With the three datetime tools from module 4:
+- "What's the time?": `get_current_datetime` only;
+- "What day of the week is it in 11 days?": `get_current_datetime`, then `add_duration_to_datetime`;
+- a gym reminder next Wednesday: possibly all three;
+- "When does my 90-day warranty expire?": Claude asks for the purchase date first.
+
+**Tools should be reasonably abstract.** Claude Code has generic tools (bash, read, write, edit, glob, grep) and no "refactor code" or "install dependencies" tools; it builds those tasks out of the basic tools, including cases its authors never planned for. A social media video agent would get `bash` (with FFMPEG), `generate_image`, `text_to_speech` and `post_media`, enough for a plain "make and post a video" run and for an interactive one that shows a sample image and waits for approval.
+
+Exercise `05-agents-tools`: the loop and tools of `4-tool-use/09-multiple-tools`, copied, run on three tasks from the lesson, each with a new history. The tool names from every `tool_use` block are collected into the chain Claude chose. `MAX_TOKENS = 200`, `MAX_TURNS = 5`.
+
+Run result (8 requests, $0.013921), run on Saturday 2026-12-05:
+
+```
+=== What day of the week is it in 11 days?
+chain: get_current_datetime -> add_duration_to_datetime
+answer: In 11 days, it will be **Wednesday, December 16, 2026**.
+3 turns, cost $0.004917
+
+=== Set a reminder to go to the gym next Wednesday.
+chain: get_current_datetime -> add_duration_to_datetime -> set_reminder
+answer: ... on **Wednesday, December 11th, 2026 at 9:00 AM** ...
+4 turns, cost $0.007456
+
+=== When does my 90-day warranty expire?
+chain: no tools
+answer: ... I need to know when the warranty started. ...
+1 turns, cost $0.001548
+```
+
+The chains match the lesson: two tools, three tools, and a question instead of a tool call. The gym reminder is wrong, though: 2026-12-11 is a Friday, and next Wednesday was 2026-12-09 (or 2026-12-16). None of the tools returns the day of the week, so Claude guessed it, added 6 days and still called the result Wednesday. The first answer (Wednesday, December 16) is right, but from the same guessing. A `%A` (weekday) code in `get_current_datetime` would give the agent the missing fact. This is the reliability trade-off of agents: each plan looks reasonable, and the mistake only shows when the result is checked.
