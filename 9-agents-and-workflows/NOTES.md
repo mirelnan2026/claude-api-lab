@@ -5,7 +5,7 @@ Course module: Agents and workflows (optional).
 ## Agents and workflows
 - [x] Agents and workflows
 - [x] Parallelization workflows
-- [ ] Chaining workflows
+- [x] Chaining workflows
 - [ ] Routing workflows
 - [ ] Agents and tools
 - [ ] Environment inspection
@@ -64,3 +64,24 @@ recommendation: ... metal is the clear choice ...
 ```
 
 The three requests took 4.09 s together but 1.54 s of wall time, about the slowest one. Each analysis stayed on its own criteria: the ceramic one is decided by brittleness, the polymer one by creep.
+
+### Chaining workflows
+
+Chaining splits a large task into sequential sub-tasks, each one built on the output of the one before. Unlike parallelization, the steps cannot run at the same time. Example from the lesson, a tool that makes and posts short videos: find trending topics, pick one (Claude), research it (Claude), write a script (Claude), make the video with an avatar and text-to-speech, post it.
+
+Benefits: large tasks become small steps that cannot be parallelized; non-LLM processing can run between the steps; each request keeps Claude focused on one aspect.
+
+**The long prompt problem:** an article with many constraints (no AI authorship, no emojis, no cliches, professional tone) can still come back breaking some of them. The chaining fix is two requests: accept the first draft as it is, then send it back with targeted revision steps, so the second request does nothing but the revision.
+
+Use it when a task has many requirements, when Claude keeps ignoring some constraints of a long prompt, when outputs need processing or validation between steps, or to keep each request small.
+
+Exercise `03-chaining`: `writeDraft()` asks for an article of about 120 words on Python functions with the lesson's four constraints; `checkArticle()` counts emojis and AI mentions with regexes (the non-LLM step); `revise()` sends the draft with the lesson's three revision steps; the check runs again on the revised article. `MAX_TOKENS = 300`.
+
+Run result (2 calls, $0.002082):
+
+```
+check draft: 0 emojis, AI mentions: none
+check revised: 0 emojis, AI mentions: none
+```
+
+Haiku 4.5 kept every constraint in the first request: a plain technical article with a heading and two code blocks. The revision returned the same text, so the second request cost money and changed nothing. The problem the lesson shows needs a longer prompt, or a model that breaks the constraints; with a code check already between the steps, the revision could run only when the check finds something.
