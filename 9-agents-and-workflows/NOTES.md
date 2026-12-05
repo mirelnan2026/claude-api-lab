@@ -6,7 +6,7 @@ Course module: Agents and workflows (optional).
 - [x] Agents and workflows
 - [x] Parallelization workflows
 - [x] Chaining workflows
-- [ ] Routing workflows
+- [x] Routing workflows
 - [ ] Agents and tools
 - [ ] Environment inspection
 - [ ] Workflows vs agents
@@ -85,3 +85,29 @@ check revised: 0 emojis, AI mentions: none
 ```
 
 Haiku 4.5 kept every constraint in the first request: a plain technical article with a heading and two code blocks. The revision returned the same text, so the second request cost money and changed nothing. The problem the lesson shows needs a longer prompt, or a model that breaks the constraints; with a code check already between the steps, the revision could run only when the check finds something.
+
+### Routing workflows
+
+Different kinds of requests need different handling, and one generic prompt handles none of them well. A video script tool, for example, should explain "programming" and entertain with "surfing".
+
+Routing defines categories, each with its own prompt template (the lesson has six: Entertainment, Educational, Comedy, Personal vlog, Reviews, Storytelling), and works in two steps:
+
+1. **Categorization:** a first request puts the input into one of the listed categories, with the topic and the categories in XML tags.
+2. **Specialized processing:** code picks the category's template and a second request does the work.
+
+The input goes to one pipeline only, so each pipeline (workflow, prompts, tools) can be tuned for its category. Use it when requests vary widely, the categories are clear, Claude categorizes them reliably, and the specialized handling is worth the extra request. Typical uses: customer service bots and content generation tools.
+
+Exercise `04-routing`: three categories (Educational, Entertainment, Comedy) with a three-sentence script template each. `categorize()` asks for the category name only (`ROUTER_MAX_TOKENS = 10`) and the code throws if the name is not a key of `TEMPLATES`; `writeScript()` fills in the template (`SCRIPT_MAX_TOKENS = 150`). Topics: "Python functions" and "surfing".
+
+Run result (4 calls, $0.001633):
+
+```
+=== Python functions -> Educational
+Imagine you're a coffee shop manager who needs to brew coffee the same way every single time—that's what
+a Python function does ... Here's the question to leave your viewers thinking: ...
+
+=== surfing -> Entertainment
+A surfer paddles out into crystalline blue water as golden sunlight sparkles across the waves ...
+```
+
+Each topic got the expected category, and each template shaped the script: an analogy, an example and a closing question for the educational one, camera shots and visual detail for the entertainment one. An earlier run with "Reply with the script only." in the templates got markdown headings and scene labels, and both scripts were cut off at 150 tokens. The templates now ask for plain text with no headings, scene labels or markdown, and `writeScript()` throws when `stop_reason` is `max_tokens`.
