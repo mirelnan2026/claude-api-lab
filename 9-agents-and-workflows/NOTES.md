@@ -8,7 +8,7 @@ Course module: Agents and workflows (optional).
 - [x] Chaining workflows
 - [x] Routing workflows
 - [x] Agents and tools
-- [ ] Environment inspection
+- [x] Environment inspection
 - [ ] Workflows vs agents
 - [ ] Quiz
 
@@ -146,3 +146,28 @@ answer: ... I need to know when the warranty started. ...
 ```
 
 The chains match the lesson: two tools, three tools, and a question instead of a tool call. The gym reminder is wrong, though: 2026-12-11 is a Friday, and next Wednesday was 2026-12-09 (or 2026-12-16). None of the tools returns the day of the week, so Claude guessed it, added 6 days and still called the result Wednesday. The first answer (Wednesday, December 16) is right, but from the same guessing. A `%A` (weekday) code in `get_current_datetime` would give the agent the missing fact. This is the reliability trade-off of agents: each plan looks reasonable, and the mistake only shows when the result is checked.
+
+### Environment inspection
+
+Claude acts blind unless it can observe the results of its actions. With computer use, every action (typing, a click) is followed by a screenshot, because a click can open a page, open a menu or do nothing, and Claude cannot know which without looking. In the lesson's example Claude typed "Did you read @" and the screenshot showed only "Did you re".
+
+The same holds for files: read before writing. Asked to add an `/items` route, Claude first reads `main.py`, then edits it without breaking what is there.
+
+A system prompt can tell the agent how to inspect its work. A video agent could run whisper.cpp for captions with timestamps to check where the dialogue falls, extract frames with FFmpeg to look at the picture, and compare the result with the original requirements.
+
+Benefits: progress tracking, error handling, quality assurance before a task is called done, and behavior that adapts to what the agent sees. The design question for every tool: "How will Claude know if this action worked?" Answers: read a file before changing it, take a screenshot after a UI action, check an API response, validate output against the requirements.
+
+Exercise `06-environment-inspection`: the agent of `05-agents-tools` on the task it got wrong, "Set a reminder to go to the gym next Wednesday.". Every tool result now ends with the weekday, for example `2026-12-13T00:00:00 (Sunday)`, and the system prompt tells the agent to check each result against the request, recalculate a date that is not on the requested day, and check the `set_reminder` confirmation. `MAX_TOKENS = 200`, `MAX_TURNS = 5`.
+
+Run result, on Saturday 2026-12-05 (stopped at the turn limit; about $0.008-0.009 estimated for 5 requests, the loop throws before it prints the cost):
+
+```
+get_current_datetime          -> "2026-12-05 (Saturday)"
+add_duration_to_datetime(+8)  -> "2026-12-13T00:00:00 (Sunday)"
+add_duration_to_datetime(+8)  -> "2026-12-13T00:00:00 (Sunday)"
+add_duration_to_datetime(+9)  -> "2026-12-14T00:00:00 (Monday)"
+add_duration_to_datetime(+11) -> "2026-12-16T00:00:00 (Wednesday)"
+No final answer after 5 turns
+```
+
+In `05-agents-tools` the agent set the reminder on a Friday and called it Wednesday. Here it saw the weekday in each result and did not accept a wrong date: inspection turned a silent error into a correction. It reached a Wednesday by trial, though, with one call repeated as is, and the five turns ran out before `set_reminder`. Inspection costs turns, so the turn limit has to leave room for the checks.
