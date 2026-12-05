@@ -10,7 +10,7 @@ Course module: Agents and workflows (optional).
 - [x] Agents and tools
 - [x] Environment inspection
 - [x] Workflows vs agents
-- [ ] Quiz
+- [x] Quiz
 
 ## Notes
 
@@ -201,3 +201,7 @@ The same gym reminder in the three exercises:
 | `07-workflow-vs-agent` (workflow) | 1 | about $0.0002 | 2026-12-09, a Wednesday |
 
 The workflow can only handle "a reminder on a weekday"; the agent could also answer "in 11 days" or ask about a warranty. For the one task this app has, the workflow is right on every request, at a fraction of the requests and the cost.
+
+### Quiz
+
+Done, 7 of 7 correct.

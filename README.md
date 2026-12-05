@@ -37,4 +37,4 @@ npm run typecheck                                   # type-check the whole repo
 | 6 | [`6-features`](6-features/NOTES.md) | Features of Claude | done |
 | 7 | [`7-mcp`](7-mcp/NOTES.md) | Model Context Protocol | todo |
 | 8 | [`8-anthropic-apps`](8-anthropic-apps/NOTES.md) | Anthropic apps (Claude Code and computer use) | todo |
-| 9 | [`9-agents-and-workflows`](9-agents-and-workflows/NOTES.md) | Agents and workflows (optional) | todo |
+| 9 | [`9-agents-and-workflows`](9-agents-and-workflows/NOTES.md) | Agents and workflows (optional) | done |
